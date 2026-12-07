@@ -1,7 +1,11 @@
 import { useEffect, useMemo, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import { Heart, Leaf, Music } from "lucide-react"
+import { AccentShape } from "@/components/cowry/AccentShape"
+import { ACCENT_COLORS } from "@/components/cowry/accentColors"
 import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
+import type { GiftAccent } from "@/components/cowry/giftMotions"
 import type { GiftLike } from "@/components/cowry/giftIcons"
 import { celebrateInColors } from "@/components/cowry/celebrate"
 import { FullScreenMoment } from "@/components/cowry/moments/FullScreenMoment"
@@ -21,8 +25,17 @@ import { playSound } from "@/lib/sound"
  * the "Congratulations" caption, and hold one still frame under reduced motion.
  */
 
-/** Sparkles bursting from the centre of the screen. Decoration only: it never takes a click. */
-export function SparkleBurst({ colors = ["#fff7d6", "#f3c969", "#ffffff", "#5eead4"] }: { colors?: string[] }) {
+/**
+ * Sparkles bursting from the centre of the screen, every other one the gift's own note, heart
+ * or petal when it has one. Decoration only: it never takes a click.
+ */
+export function SparkleBurst({
+  colors = ["#fff7d6", "#f3c969", "#ffffff", "#5eead4"],
+  accent,
+}: {
+  colors?: string[]
+  accent?: GiftAccent
+}) {
   const sparks = useMemo(
     () =>
       Array.from({ length: 22 }, (_, i) => {
@@ -57,7 +70,11 @@ export function SparkleBurst({ colors = ["#fff7d6", "#f3c969", "#ffffff", "#5eea
             } as CSSProperties
           }
         >
-          <Sparkle color={spark.color} />
+          {accent && i % 2 === 0 ? (
+            <AccentShape kind={accent} color={ACCENT_COLORS[accent][(i / 2) % ACCENT_COLORS[accent].length]} />
+          ) : (
+            <Sparkle color={spark.color} />
+          )}
         </span>
       ))}
     </div>,
@@ -115,7 +132,7 @@ export function SpotlightMoment({
                 style={{ background: `radial-gradient(circle, ${colors[0]}cc, ${colors[1] ?? colors[0]}44 45%, transparent 70%)` }}
                 aria-hidden="true"
               />
-              <GiftIcon gift={gift} size={168} className="relative" />
+              {still ? <GiftIcon gift={gift} size={168} className="relative" /> : <LiveGiftIcon gift={gift} size={168} accents />}
             </div>
           </div>
         </>
@@ -243,7 +260,11 @@ export function ThemeMoment({
                 style={{ background: `radial-gradient(circle, ${look.colors[0]}, ${look.colors[1]}55 45%, transparent 70%)` }}
                 aria-hidden="true"
               />
-              <GiftIcon gift={gift} size={theme === "premium" ? 190 : 160} className="relative" />
+              {still || theme === "premium" ? (
+                <GiftIcon gift={gift} size={theme === "premium" ? 190 : 160} className="relative" />
+              ) : (
+                <LiveGiftIcon gift={gift} size={160} accents />
+              )}
             </div>
           </div>
         </>

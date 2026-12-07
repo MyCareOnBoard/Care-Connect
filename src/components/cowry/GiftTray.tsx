@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CowryAmount } from "@/components/cowry/CowryIcon"
-import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
 import { giftColor } from "@/components/cowry/giftIcons"
 import { playGiftSplash } from "@/components/cowry/giftPreview"
 import { isGoldTab, missingFromCatalogue, trayTabs } from "@/components/cowry/giftTraySelection"
@@ -203,7 +203,7 @@ export function GiftTray({
                 style={{ backgroundColor: giftColor(sent) }}
               />
               <span className="animate-cowry-pop relative flex size-16 items-center justify-center rounded-full bg-white shadow-[0_8px_20px_-8px_rgba(16,20,26,0.45)]">
-                <GiftIcon gift={sent} size={34} className="animate-float-soft" />
+                <LiveGiftIcon gift={sent} set={sent.set} special={isLegendary(sent)} size={34} accents />
               </span>
             </div>
             <p className="mt-4 text-lg font-bold text-[#141922]">{sent.label} sent</p>
@@ -285,7 +285,7 @@ export function GiftTray({
                   )}
 
                   <div className="grid grid-cols-3 gap-2 pr-1 overflow-y-auto max-h-72">
-                    {(bySet.get(currentSet) ?? []).map((gift) => {
+                    {(bySet.get(currentSet) ?? []).map((gift, index) => {
                       const affordable = balance >= gift.cost
                       const active = selected?.id === gift.id
                       if (isLegendary(gift)) {
@@ -304,8 +304,8 @@ export function GiftTray({
                               !affordable && "opacity-60",
                             )}
                           >
-                            <span className="cowry-wobble mx-auto mb-1.5 flex size-11 items-center justify-center">
-                              <GiftIcon gift={gift} size={36} className={active ? "animate-float-soft" : undefined} />
+                            <span className="mx-auto mb-1.5 flex size-11 items-center justify-center">
+                              <LiveGiftIcon gift={gift} special size={36} play={active ? "live" : "tile"} />
                             </span>
                             <span className="block truncate text-xs font-bold text-[#5a3b0c]">{gift.label}</span>
                             <CowryAmount amount={gift.cost} size={12} className="mt-1 text-xs font-bold text-[#7a5310]" />
@@ -326,9 +326,10 @@ export function GiftTray({
                               : "border-[#e2e6ea] bg-white hover:border-[#c8cdd4]"
                           } ${affordable ? "" : "opacity-55"}`}
                         >
-                          {/* Each gift wears its own icon — see giftIcons.ts. */}
-                          <span className="flex items-center justify-center mx-auto mb-1 cowry-wobble size-8">
-                            <GiftIcon gift={gift} size={26} className={active ? "animate-float-soft" : undefined} />
+                          {/* Each gift wears its own icon and moves its own way — see giftIcons.ts
+                              and giftMotions.ts. */}
+                          <span className="flex items-center justify-center mx-auto mb-1 size-8">
+                            <LiveGiftIcon gift={gift} set={gift.set} size={26} play={active ? "live" : "tile"} index={index} />
                           </span>
                           <span className="block truncate text-xs font-medium text-[#141922]">
                             {gift.label}
@@ -364,10 +365,17 @@ export function GiftTray({
                             : { backgroundColor: `color-mix(in srgb, ${giftColor(selected)} 12%, transparent)` }
                         }
                       >
-                        {/* Each on its own element, as one element runs one animation: the pop, the wiggle, the float. */}
+                        {/* Each on its own element, as one element runs one animation: the pop, the
+                            top tier's wiggle, the gift's own motion. */}
                         <span className="animate-cowry-pop flex items-center justify-center">
-                          <span className="cowry-wobble flex items-center justify-center">
-                            <GiftIcon gift={selected} size={isLegendary(selected) ? 96 : 80} className="animate-float-soft" />
+                          <span className={cn("flex items-center justify-center", isLegendary(selected) && "cowry-wobble")}>
+                            <LiveGiftIcon
+                              gift={selected}
+                              set={selected.set}
+                              special={isLegendary(selected)}
+                              size={isLegendary(selected) ? 96 : 80}
+                              accents
+                            />
                           </span>
                         </span>
                         <span className="mt-3 font-semibold text-[#141922]">{selected.label}</span>

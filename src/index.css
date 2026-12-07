@@ -3,6 +3,8 @@
 @import "./styles/dark-theme.generated.css";
 /* Each Treasure's own full-screen arrival — see components/cowry/moments/scene. */
 @import "./styles/treasure-scenes.css";
+/* How each gift's icon moves and showers — see components/cowry/giftMotions.ts. */
+@import "./styles/gift-motions.css";
 /* Health Tips page motion — see pages/app/user/health-tips. */
 @import "./styles/health-tips.css";
 

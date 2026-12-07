@@ -79,6 +79,15 @@ export function treasureVideoFor(gift: GiftLike | null | undefined): string | nu
   return file ? `${import.meta.env.BASE_URL}videos/${file}` : null
 }
 
+/**
+ * Whether a Treasure's film is its own — the Special and Premium pieces. The First Flight
+ * only borrows the Golden Eagle's, and is an everyday Treasure in every other way.
+ */
+export function hasFilmOfItsOwn(gift: GiftLike | null | undefined): boolean {
+  const file = TREASURE_VIDEOS.find((film) => giftNameHas(gift, film.match))?.file
+  return file !== undefined && !Object.values(VIDEOS).includes(file)
+}
+
 /** The still shown before a video's first frame: `videos/Name.mp4` → `videos/posters/Name.webp`. */
 export function videoPosterFor(src: string): string | undefined {
   const poster = src.replace(/\/videos\/([^/]+)\.mp4$/, "/videos/posters/$1.webp")

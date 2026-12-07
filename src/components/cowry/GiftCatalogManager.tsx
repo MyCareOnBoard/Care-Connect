@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
 import { CowryIcon } from "@/components/cowry/CowryIcon"
 import { GiftSplash, type GiftSplashData } from "@/components/cowry/GiftSplash"
 import { giftArrivalFor, type GiftArrival } from "@/components/cowry/giftAnimations"
@@ -665,7 +666,7 @@ export function GiftCatalogManager() {
             <div className="flex items-center gap-3">
               {draft && (
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#f4f6f8]">
-                  <GiftIcon gift={{ id: draft.id, label: draft.label, icon: draft.icon.trim() }} size={30} />
+                  <LiveGiftIcon gift={{ id: draft.id, label: draft.label, icon: draft.icon.trim() }} size={30} />
                 </span>
               )}
               <div className="min-w-0">

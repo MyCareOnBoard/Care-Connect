@@ -42,7 +42,7 @@ function mix(from: string, to: string, amount: number): string {
 }
 
 /** The soft shadow on the ground beneath the icon, as the cowry has. */
-function GroundShadow({ size }: { size: number }) {
+export function GroundShadow({ size }: { size: number }) {
   if (size < 22) return null
   return (
     <span
@@ -85,10 +85,13 @@ export function GiftIcon({
   gift,
   size = 20,
   className,
+  lifted = false,
 }: {
   gift: GiftLike | null | undefined
   size?: number
   className?: string
+  /** Leave its shadow off: LiveGiftIcon keeps one on the ground while the icon moves. */
+  lifted?: boolean
 }) {
   const gradientId = `gift-${useId().replace(/:/g, "")}`
   const resolved = resolveGiftIcon(gift)
@@ -100,7 +103,7 @@ export function GiftIcon({
         <span className="leading-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]" style={{ fontSize: size * 0.9 }}>
           {resolved.emoji}
         </span>
-        <GroundShadow size={size} />
+        {!lifted && <GroundShadow size={size} />}
       </span>
     )
   }
@@ -123,7 +126,7 @@ export function GiftIcon({
       <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={box} aria-hidden="true">
         {rule.legendary && <span className="legendary-aura absolute inset-[-12%] rounded-full" />}
         <EagleArt size={size * 1.15} className="relative drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]" />
-        <GroundShadow size={size} />
+        {!lifted && <GroundShadow size={size} />}
       </span>
     )
   }
@@ -132,7 +135,7 @@ export function GiftIcon({
       <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={box} aria-hidden="true">
         {rule.legendary && <span className="legendary-aura absolute inset-[-12%] rounded-full" />}
         <LionArt size={size * 1.02} className="relative drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]" />
-        <GroundShadow size={size} />
+        {!lifted && <GroundShadow size={size} />}
       </span>
     )
   }
@@ -141,7 +144,7 @@ export function GiftIcon({
       <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={box} aria-hidden="true">
         {rule.legendary && <span className="legendary-aura absolute inset-[-12%] rounded-full" />}
         <Pearl size={size} />
-        <GroundShadow size={size} />
+        {!lifted && <GroundShadow size={size} />}
       </span>
     )
   }
@@ -152,7 +155,7 @@ export function GiftIcon({
       <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={box} aria-hidden="true">
         {rule.legendary && <span className="legendary-aura absolute inset-[-12%] rounded-full" />}
         <TreasureArt kind={rule.art ?? "timeless-treasure"} size={size * 1.02} className="relative" />
-        <GroundShadow size={size} />
+        {!lifted && <GroundShadow size={size} />}
       </span>
     )
   }
@@ -196,7 +199,7 @@ export function GiftIcon({
             </radialGradient>
           </defs>
         </Icon>
-        <GroundShadow size={size} />
+        {!lifted && <GroundShadow size={size} />}
       </span>
     )
   }
@@ -228,7 +231,7 @@ export function GiftIcon({
           style={{ filter: `drop-shadow(0 ${Math.max(0.5, size * 0.02)}px 0 ${dark})` }}
         />
       </span>
-      <GroundShadow size={size} />
+      {!lifted && <GroundShadow size={size} />}
     </span>
   )
 }

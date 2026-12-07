@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
 import { TreasureChest } from "@/components/cowry/TreasureChest"
 import { cn } from "@/lib/utils"
 import { listGifts, type CowryGift } from "@/utils/careconnect/services/cowryService"
@@ -64,11 +64,11 @@ export function TreasureShowcase() {
         {shown.map((item, index) => (
           <li
             key={item.giftId}
-            className="flex flex-col items-center gap-1.5 rounded-2xl bg-[#fdf6fa] px-1 py-3 text-center ring-1 ring-[#f6e1ee]"
+            className="cowry-hover flex flex-col items-center gap-1.5 rounded-2xl bg-[#fdf6fa] px-1 py-3 text-center ring-1 ring-[#f6e1ee]"
           >
             {/* Out of step with each other, so the shelf drifts rather than bobbing as one. */}
             <span className="animate-float-soft relative inline-flex" style={{ animationDelay: `${index * -0.7}s` }}>
-              <GiftIcon gift={{ id: item.giftId, label: item.label, icon: item.icon }} size={36} />
+              <LiveGiftIcon gift={{ id: item.giftId, label: item.label, icon: item.icon }} size={36} play="tile" index={index} />
               {item.count > 1 && (
                 <span className="absolute -right-2.5 -top-1.5 rounded-full bg-[#c0438f] px-1.5 text-[10px] font-bold leading-4 text-white tabular-nums">
                   ×{item.count}

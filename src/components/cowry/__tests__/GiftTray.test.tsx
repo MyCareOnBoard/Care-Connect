@@ -56,31 +56,40 @@ describe("previewing a treasure before sending it", () => {
     expect(screen.queryByRole("group", { name: "Preview of The Calabash" })).toBeNull()
   })
 
-  it("wiggles the icon on hover, on every kind of tile and in the preview", async () => {
-    fireEvent.click(await openTray())
-    const preview = screen.getByRole("group", { name: "Preview of The Calabash" })
-    expect(preview).toHaveClass("cowry-hover")
-    expect(preview.querySelector(".cowry-wobble")).not.toBeNull()
+  it("moves each treasure its own way on hover, and keeps the top tier's wiggle", async () => {
+    const calabash = await openTray()
+    expect(calabash).toHaveClass("cowry-hover")
+    expect(calabash.querySelector(".gift-motion-rock.gift-play-hover")).not.toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "Premium" }))
     const gold = screen.getByRole("button", { name: /The Golden Journey/ })
     expect(gold).toHaveClass("cowry-hover")
     expect(gold.querySelector(".cowry-wobble")).not.toBeNull()
+    expect(gold.querySelector("[class*=gift-motion-]")).toBeNull()
+
+    fireEvent.click(gold)
+    const preview = screen.getByRole("group", { name: "Preview of The Golden Journey" })
+    expect(preview).toHaveClass("cowry-hover")
+    expect(preview.querySelector(".cowry-wobble .animate-float-soft")).not.toBeNull()
   })
 
-  it("floats the preview and the chosen tile, and leaves the other tiles still", async () => {
+  it("keeps the preview and the chosen tile moving, and no other tile", async () => {
     const calabash = await openTray()
     const stool = screen.getByRole("button", { name: /The Golden Stool/ })
-    expect(calabash.querySelector(".animate-float-soft")).toBeNull()
+    expect(calabash.querySelector(".gift-play-live")).toBeNull()
 
     fireEvent.click(calabash)
-    expect(screen.getByRole("group", { name: "Preview of The Calabash" }).querySelector(".animate-float-soft")).not.toBeNull()
-    expect(calabash.querySelector(".animate-float-soft")).not.toBeNull()
-    expect(stool.querySelector(".animate-float-soft")).toBeNull()
+    const preview = screen.getByRole("group", { name: "Preview of The Calabash" })
+    expect(preview.querySelector(".gift-motion-rock.gift-play-live")).not.toBeNull()
+    expect(preview.querySelector(".gift-accent")).not.toBeNull()
+    expect(calabash.querySelector(".gift-play-live")).not.toBeNull()
+    // Accents would spill out of a tile and make the grid scroll sideways.
+    expect(calabash.querySelector(".gift-accent")).toBeNull()
+    expect(stool.querySelector(".gift-play-live")).toBeNull()
 
     fireEvent.click(stool)
-    expect(calabash.querySelector(".animate-float-soft")).toBeNull()
-    expect(stool.querySelector(".animate-float-soft")).not.toBeNull()
+    expect(calabash.querySelector(".gift-play-live")).toBeNull()
+    expect(stool.querySelector(".gift-play-live")).not.toBeNull()
   })
 
   it("previews a treasure the sender cannot afford yet, so they can see what they are saving for", async () => {
