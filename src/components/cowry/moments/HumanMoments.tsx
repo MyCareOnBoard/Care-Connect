@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type CSSProperties } from "react"
 import { Hand, Heart } from "lucide-react"
 import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
 import type { GiftLike } from "@/components/cowry/giftIcons"
 import { celebrateInColors } from "@/components/cowry/celebrate"
 import { FullScreenMoment } from "@/components/cowry/moments/FullScreenMoment"
@@ -247,7 +248,7 @@ function Hero({ gift, still }: { gift: GiftLike; still: boolean }) {
     <div className="absolute inset-0 flex items-center justify-center">
       <div className={still ? "relative" : "treasure-rise relative"}>
         <span className={`absolute inset-[-40%] rounded-full bg-[radial-gradient(circle,rgba(253,230,138,0.9),rgba(251,113,133,0.35)_45%,transparent_70%)] ${still ? "" : "treasure-halo"}`} aria-hidden="true" />
-        <GiftIcon gift={gift} size={170} className="relative" />
+        {still ? <GiftIcon gift={gift} size={170} className="relative" /> : <LiveGiftIcon gift={gift} size={170} accents />}
       </div>
     </div>
   )

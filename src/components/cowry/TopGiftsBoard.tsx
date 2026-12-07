@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router"
 import { ArrowRight, RefreshCw, Trophy } from "lucide-react"
 import { CowryIcon } from "@/components/cowry/CowryIcon"
-import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
 import { CowryEmpty } from "@/components/cowry/CowryUI"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -76,7 +76,7 @@ function GiftRow({
   const recipient = gift.recipientName || "a member"
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-[#e2e6ea] transition-colors hover:bg-[#f9fafb]">
+    <li className="cowry-hover flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-[#e2e6ea] transition-colors hover:bg-[#f9fafb]">
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums",
@@ -88,7 +88,7 @@ function GiftRow({
       </span>
 
       <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[#f4f6f8]">
-        <GiftIcon gift={{ id: gift.giftId, label: gift.giftLabel }} size={22} />
+        <LiveGiftIcon gift={{ id: gift.giftId, label: gift.giftLabel }} size={22} play="tile" index={rank - 1} />
       </span>
 
       <div className="min-w-0 flex-1">

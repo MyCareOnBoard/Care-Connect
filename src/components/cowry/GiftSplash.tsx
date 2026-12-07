@@ -3,6 +3,8 @@ import { createPortal } from "react-dom"
 import { Link } from "react-router"
 import { X } from "lucide-react"
 import { GiftIcon } from "@/components/cowry/GiftIcon"
+import { LiveGiftIcon } from "@/components/cowry/LiveGiftIcon"
+import { giftMoveFor } from "@/components/cowry/giftMotions"
 import { EagleFlight } from "@/components/cowry/EagleFlight"
 import { giftColor, matchGiftByName, type GiftLike } from "@/components/cowry/giftIcons"
 import { isGiftIllustration } from "@/components/cowry/giftIllustrationKinds"
@@ -36,7 +38,8 @@ import { isCowryPathEnabled } from "@/utils/careconnect/cowryPages"
 import type { CowryGiftSet } from "@/utils/careconnect/services/cowryService"
 
 /**
- * A gift arriving: its own icon raining down, and a card saying who it is from.
+ * A gift arriving: its own icon showering across the screen the way that gift moves (petals
+ * flutter, lanterns rise, drums bounce — giftMotions.ts), and a card saying who it is from.
  *
  * The rain scales with what the gift cost — a small gift is a light shower, a big one a
  * downpour with bigger drops — so the moment matches the gesture. Rare and legendary sets
@@ -81,6 +84,8 @@ export function GiftSplash({ data, onDone }: { data: GiftSplashData; onDone: () 
   const [leaving, setLeaving] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const color = giftColor(data.gift)
+  // Null for the Special, Premium and Legendary pieces, which fall as they always have.
+  const move = giftMoveFor(data.gift, data.set)
   const label = data.gift.label || "a treasure"
 
   // Top-tier gifts arrive with a full-screen moment of their own (the Golden Eagle's
@@ -211,12 +216,13 @@ export function GiftSplash({ data, onDone }: { data: GiftSplashData; onDone: () 
 
   return (
     <>
-      {sparkling && <SparkleBurst colors={THEMES[theme].colors} />}
+      {sparkling && <SparkleBurst colors={THEMES[theme].colors} accent={move?.accent} />}
       {raining && (
         <IconRain
           seed={seed}
           drops={dropsFor(data.cost)}
           sizeRange={sizeRangeFor(data.cost, data.set)}
+          shower={move?.shower}
           renderDrop={(size) => <GiftIcon gift={data.gift} size={size} />}
         />
       )}
@@ -266,7 +272,7 @@ export function GiftSplash({ data, onDone }: { data: GiftSplashData; onDone: () 
                 className="animate-cowry-pop relative flex size-16 items-center justify-center rounded-full bg-white shadow-[0_8px_20px_-8px_rgba(16,20,26,0.45)] ring-4"
                 style={{ ["--tw-ring-color" as string]: `${color}33` }}
               >
-                <GiftIcon gift={data.gift} size={36} className="animate-float-soft" />
+                <LiveGiftIcon gift={data.gift} set={data.set} size={36} accents />
               </span>
             </span>
 
