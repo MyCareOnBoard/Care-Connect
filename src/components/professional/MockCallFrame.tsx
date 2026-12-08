@@ -13,9 +13,10 @@ import type { TelehealthBooking } from "@/utils/careconnect/types"
  * Stand-in for the real call, used when `VITE_MOCK_VIDEO_CALL` is set.
  *
  * Originally written because Daily refused to connect any room without a payment method on
- * the account. It outlived that: a Vonage session is billable per booking, and everything
- * worth testing here happens *around* the call — chiefly the professional writing a visit
- * record mid-visit — so there is no reason to spend a session to reach it.
+ * the account. It outlived that: a real call needs a reachable media server and device
+ * permissions, and everything worth testing here happens *around* the call — chiefly the
+ * professional writing a visit record mid-visit — so there is no reason to set one up to
+ * reach it.
  *
  * Deliberately not a fake video feed: no participant tiles pretending to carry a stream, no
  * mic/camera buttons that only flip local state. An earlier version of this screen did that

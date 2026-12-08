@@ -381,10 +381,10 @@ export interface TelehealthBooking {
   startedAt?: Timestampish
   completedAt?: Timestampish
   /**
-   * Vonage Video session for an online booking, created server-side on the first join and
-   * reused. Present here only so "a call has been started" is readable from the booking;
-   * it is not enough to join, because joining needs a per-participant token from
-   * `getVideoRoom` and the server checks the join window before minting one.
+   * Legacy: the Vonage session id on bookings made before calls moved to our own server.
+   * Not written any more — a call's room is named from the booking id — and never needed to
+   * join, which takes a per-participant token from `getVideoRoom` after the server has
+   * checked the join window.
    */
   videoSessionId?: string | null
   price: number

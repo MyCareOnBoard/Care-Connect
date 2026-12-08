@@ -15,8 +15,9 @@ import type { TelehealthBooking } from "@/utils/careconnect/types"
 /**
  * TESTING — replace the real call with a stubbed surface (`VITE_MOCK_VIDEO_CALL=true`).
  *
- * A real session is billable, so exercising everything that happens *around* a call —
- * documenting, minimizing, rejoining — is worth doing without one.
+ * A real call needs a reachable media server and device permissions, so exercising
+ * everything that happens *around* a call — documenting, minimizing, rejoining — is worth
+ * doing without one.
  */
 const MOCK_VIDEO_CALL =
   (import.meta.env.VITE_MOCK_VIDEO_CALL as string | undefined)?.trim() === "true"
@@ -25,8 +26,8 @@ const MOCK_VIDEO_CALL =
  * The floating call, rendered once in `AppLayout`.
  *
  * Two presentations of **one** mounted frame: full screen, and a thumbnail docked bottom
- * left. Only this wrapper's classes change between them, which is the point — the session,
- * the publisher and the subscriptions live in the frame's refs, so anything that remounted
+ * left. Only this wrapper's classes change between them, which is the point — the room
+ * and its tracks live in the frame's refs, so anything that remounted
  * it would drop the call it is supposed to be preserving.
  *
  * Stacking, which is load-bearing here:

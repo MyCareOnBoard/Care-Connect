@@ -217,10 +217,10 @@ export async function recordVisitEvent(id: string, event: VisitEvent): Promise<T
 
 /** One participant's access to a booking's video call. The token is short-lived. */
 export interface VideoRoomAccess {
-  /** The Vonage application id the client SDK initialises the session against. */
-  applicationId: string
-  /** Opaque Vonage session id, created once per booking and reused by both parties. */
-  sessionId: string
+  /** WebSocket URL of the media server to connect to, e.g. `wss://video.example.com`. */
+  serverUrl: string
+  /** The room to join. Derived from the booking id, so both parties land in the same one. */
+  roomName: string
   /** Per-participant JWT. Carries the role, so the professional's differs from the client's. */
   token: string
   /** ISO instant when the token expires (end of the join window). */
@@ -228,13 +228,12 @@ export interface VideoRoomAccess {
 }
 
 /**
- * Join access for an online booking's video call. The server creates the Vonage session
- * once per booking and mints a fresh per-participant token on every call, so this must be
- * called each time someone joins rather than cached — a stored token would outlive its
- * expiry and a stored session id would bypass the server's window check.
+ * Join access for an online booking's video call. The server mints a fresh per-participant
+ * token on every call, so this must be called each time someone joins rather than cached —
+ * a stored token would outlive its expiry and bypass the server's window check.
  *
  * Rejects with 409 outside the booking's join window, 400 for in-person bookings, 502 when
- * the session cannot be created, and 503 when the Vonage credentials aren't configured.
+ * the token cannot be created, and 503 when the media server isn't configured.
  */
 export async function getVideoRoom(id: string): Promise<VideoRoomAccess> {
   const { data } = await axiosClient.post(`/careconnectBookings/${id}/video-room`)
