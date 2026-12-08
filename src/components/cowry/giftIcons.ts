@@ -203,6 +203,8 @@ export const GIFT_ICON_RULES: GiftIconRule[] = [
   { key: "swahili-incense-burner", match: ["swahili brass", "brass incense", "incense burner*"], icon: "art", art: "swahili-incense-burner", color: "#d4a537" },
   { key: "kissi-figure", match: ["kissi"], icon: "art", art: "kissi-figure", color: "#7d8b74" },
   { key: "fontomfrom-drum", match: ["fontomfrom*", "fontonfrom*"], icon: "art", art: "fontomfrom-drum", color: "#b45309" },
+  // Every spelling its film answers to.
+  { key: "assegai-spear", match: ["assegai", "assagai", "assigai"], icon: "art", art: "assegai-spear", color: "#475569" },
   { key: "timbuktu-manuscripts", match: ["timbuktu*", "tombouctou"], icon: "art", art: "timbuktu-manuscripts", color: "#a16207" },
   // Up here, so "Masquerade Dance" is the masquerade, not the Victory Dance.
   { key: "masquerade", match: ["masquerade*"], icon: "art", art: "masquerade", color: "#dc2626" },

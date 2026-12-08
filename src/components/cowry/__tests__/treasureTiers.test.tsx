@@ -110,6 +110,14 @@ describe("how each band arrives", () => {
     expect(document.querySelector(".treasure-band")).toBeNull()
   })
 
+  // This is a browser without WebGL, so the fire is drawn instead of left out.
+  it("lights The Story Fire without its icon in front, and with drawn flames where there is no WebGL", () => {
+    show("The Story Fire", 700, "heritage")
+    expect(document.querySelectorAll(".fire-drawn").length).toBeGreaterThan(0)
+    expect(document.querySelector(".fire-tell")).not.toBeNull()
+    expect(document.querySelector(".treasure-halo")).toBeNull()
+  })
+
   it.each([
     ["Anniversary", "Happy Anniversary"],
     ["Happy Birthday", "Happy Birthday"],

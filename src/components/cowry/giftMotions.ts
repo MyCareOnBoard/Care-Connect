@@ -128,6 +128,7 @@ const MOVES: Record<string, Line> = {
   "swahili-incense-burner": ["swing", "steam", "rise"],
   "kissi-figure": ["shimmer", "spark", "fall"],
   "fontomfrom-drum": ["thump", "note", "bounce"],
+  "assegai-spear": ["shimmer", "spark", "cross"],
   "timbuktu-manuscripts": ["gust", "spark", "flutter"],
   masquerade: ["hop", "confetti", "pop"],
 

@@ -61,11 +61,12 @@ const userNavItems: NavItem[] = [
   // loses its entry here and its route; the parent drops out entirely once nothing is
   // left under it, rather than opening an empty dropdown.
   ...cowryNavItem(),
+    // AI-generated general wellness tips; the page carries its own disclaimer.
+  { label: "Health tips", href: Routes.app.user.healthTips, icon: HeartPulse },
   // TELEHEALTH PAUSED — one item, to the Coming Soon page, while Telehealth is paused. The
   // dropdown below is kept, commented, to restore with the routes (routes/index.tsx).
   { label: "Tele health", href: Routes.app.user.telehealth, icon: Stethoscope },
-  // AI-generated general wellness tips; the page carries its own disclaimer.
-  { label: "Health tips", href: Routes.app.user.healthTips, icon: HeartPulse },
+
   // {
   //   label: "Tele health",
   //   href: Routes.app.user.telehealth,

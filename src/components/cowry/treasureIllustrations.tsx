@@ -11,6 +11,7 @@ import type { JSX } from "react"
  * functions and data and React's fast refresh is left alone.
  */
 
+import storyFireFlame from "@/assets/imgs/treasures/story-fire-flame.webp"
 import type { IllustrationKind } from "@/components/cowry/treasureIllustrationKinds"
 
 /** Light, body and shadow for each colour; every piece is shaded from these. */
@@ -80,7 +81,7 @@ export function palette(id: string) {
   )
 }
 
-export type Paint = { L: (c: Colour) => string; R: (c: Colour) => string }
+export type Paint = { id: string; L: (c: Colour) => string; R: (c: Colour) => string }
 
 /** The outline every piece shares: firm enough to hold its shape at 26 pixels. */
 export const O = { stroke: "rgba(40,22,10,0.45)", strokeWidth: 1.6, strokeLinejoin: "round" as const }
@@ -241,16 +242,65 @@ const villageLantern = ({ L, R }: Paint) => (
   </>
 )
 
-const storyFire = ({ L, R }: Paint) => (
+/** One of its logs: light along the top, bark grooved, burnt black at the far end, rings on the cut. */
+const fireLog = (id: string, transform: string) => (
+  <g transform={transform}>
+    <path d="M0 -6 C 20 -7, 44 -5, 64 -5 C 67 -2, 67 3, 64 5 C 44 6, 20 5, 0 6 Z" fill={`url(#${id}-fire-bark)`} />
+    <path d="M6 -2.6 C 18 -3.6, 28 -1.6, 42 -2.6 M5 0.8 C 18 0, 30 2, 46 0.8 M7 3.6 C 20 3, 30 4.4, 40 3.4 M9 -4.4 C 20 -5, 30 -4, 38 -4.4" stroke="#1f0f07" strokeWidth="0.7" fill="none" opacity="0.75" />
+    <path d="M0 -6 C 20 -7, 44 -5, 64 -5 C 67 -2, 67 3, 64 5 C 44 6, 20 5, 0 6 Z" fill={`url(#${id}-fire-char)`} />
+    <path d="M38 -0.8 L42 1 L46 -1 L51 1.2 L58 -0.6 M46 -1 L47.6 -3.6 M51 1.2 L52.6 3.6" stroke="#ff7a1f" strokeWidth="0.7" fill="none" strokeLinejoin="round" opacity="0.9" />
+    <ellipse cx="0" cy="0" rx="3.2" ry="6" fill="#b98350" stroke="#2a150a" strokeWidth="0.7" />
+    <ellipse cx="0" cy="0" rx="2.2" ry="4.2" fill="none" stroke="#7a4a25" strokeWidth="0.5" />
+    <ellipse cx="0" cy="0" rx="1.2" ry="2.4" fill="none" stroke="#7a4a25" strokeWidth="0.5" />
+  </g>
+)
+
+/** The hearth stones in front: where each sits, and how it is turned. */
+const FIRE_STONES = [[9, 87, 0.78, 8], [91, 87, 0.78, -12], [24, 91, 0.92, -6], [77, 91.4, 0.94, 10], [41, 93.4, 0.9, 4], [59.5, 93.6, 0.96, -5]]
+
+/** Its flame is a frame of the fire in its own arrival (moments/scene/fireShader.ts), cut out. */
+const storyFire = ({ id }: Paint) => (
   <>
-    <ellipse cx="50" cy="60" rx="40" ry="30" fill={R("amber")} opacity="0.3" />
-    <path d="M50 14 C 68 32, 74 48, 66 66 C 62 74, 56 78, 50 78 C 40 78, 30 70, 30 58 C 30 46, 40 40, 42 28 C 46 36, 48 40, 50 14 Z" fill={R("orange")} {...O} />
-    <path d="M50 38 C 60 50, 62 60, 56 70 C 54 74, 52 76, 50 76 C 44 76, 40 70, 40 64 C 40 56, 46 52, 50 38 Z" fill={R("amber")} />
-    <path d="M50 56 C 54 62, 54 68, 50 72 C 46 68, 46 62, 50 56 Z" fill="#fef3c7" />
-    <rect x="16" y="76" width="68" height="10" rx="5" fill={L("wood")} {...O} transform="rotate(12 50 81)" />
-    <rect x="16" y="76" width="68" height="10" rx="5" fill={L("wood")} {...O} transform="rotate(-12 50 81)" />
-    {[[24, 30], [76, 26], [70, 12], [30, 16]].map(([x, y]) => (
-      <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="#fde68a" />
+    <defs>
+      <linearGradient id={`${id}-fire-bark`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#f2a65c" />
+        <stop offset="20%" stopColor="#95552a" />
+        <stop offset="100%" stopColor="#26130a" />
+      </linearGradient>
+      <linearGradient id={`${id}-fire-char`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="30%" stopColor="#0f0806" stopOpacity="0" />
+        <stop offset="78%" stopColor="#0f0806" stopOpacity="0.85" />
+      </linearGradient>
+      <radialGradient id={`${id}-fire-stone`} cx="50%" cy="4%" r="100%">
+        <stop offset="0%" stopColor="#f0b27c" />
+        <stop offset="28%" stopColor="#a08b79" />
+        <stop offset="70%" stopColor="#62574e" />
+        <stop offset="100%" stopColor="#2e2723" />
+      </radialGradient>
+      <radialGradient id={`${id}-fire-bed`}>
+        <stop offset="0%" stopColor="#ffb347" />
+        <stop offset="55%" stopColor="#d9480f" />
+        <stop offset="100%" stopColor="#2b120a" />
+      </radialGradient>
+      <radialGradient id={`${id}-fire-glow`}>
+        <stop offset="0%" stopColor="#ff9a2e" stopOpacity="0.45" />
+        <stop offset="100%" stopColor="#ff9a2e" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="49" ry="47" fill={`url(#${id}-fire-glow)`} />
+    <ellipse cx="50" cy="84" rx="42" ry="9" fill={`url(#${id}-fire-bed)`} />
+    <image href={storyFireFlame} x="16" y="0" width="68" height="85" preserveAspectRatio="none" />
+    {fireLog(id, "translate(84 84) rotate(194) scale(1 -1)")}
+    {fireLog(id, "translate(16 85) rotate(-14)")}
+    {FIRE_STONES.map(([x, y, scale, turn]) => (
+      <path
+        key={x}
+        d="M-10.5 2.5 C -11.5 -2.5, -7 -6.2, -1.5 -6.4 C 5 -6.8, 10.4 -3.4, 10.6 1.4 C 10.8 5, 6.4 6, 0 6 C -5.6 6, -9.8 5.6, -10.5 2.5 Z"
+        transform={`translate(${x} ${y}) rotate(${turn}) scale(${scale})`}
+        fill={`url(#${id}-fire-stone)`}
+        stroke="#1f1814"
+        strokeWidth="0.6"
+      />
     ))}
   </>
 )
@@ -922,7 +972,7 @@ const DRAW: Record<IllustrationKind, (paint: Paint) => JSX.Element> = {
 
 /** The drawing for one Treasure, its gradients prefixed with `id` so many can share a page. */
 export function drawIllustration(kind: IllustrationKind, id: string): JSX.Element {
-  const paint: Paint = { L: (c) => `url(#${id}-${c})`, R: (c) => `url(#${id}-${c}-r)` }
+  const paint: Paint = { id, L: (c) => `url(#${id}-${c})`, R: (c) => `url(#${id}-${c}-r)` }
   return (
     <>
       {palette(id)}

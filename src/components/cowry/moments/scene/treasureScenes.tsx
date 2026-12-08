@@ -5,6 +5,7 @@ import type { IllustrationKind } from "@/components/cowry/treasureIllustrationKi
 import type { HumanScene } from "@/components/cowry/treasureTiers"
 import type { SoundName } from "@/lib/sound"
 import { Doorway, Equaliser, GoldenRoad, Lighthouse, Scroll } from "@/components/cowry/moments/scene/OneScenePieces"
+import { StoryFireScene } from "@/components/cowry/moments/scene/StoryFire"
 import {
   Acacias,
   Appear,
@@ -77,7 +78,8 @@ export interface TreasureScene {
   colors: string[]
   /** When the confetti is thrown, in ms; null for none. */
   burstAt?: number | null
-  hero?: HeroSpec
+  /** Null when the scene already shows the treasure itself, so its icon is left out. */
+  hero?: HeroSpec | null
   back: () => ReactNode
   front?: () => ReactNode
 }
@@ -330,21 +332,14 @@ export const TREASURE_SCENES: Record<SceneKey, TreasureScene> = {
     ),
   },
 
-  // Round the fire at night: embers rise, the circle of listeners sways in its light.
+  // A wood fire at night, the elder telling the story, the others listening in its light.
+  // The fire is the treasure here, so no icon stands in front of it and no confetti falls.
   "story-fire": {
     sound: "flame",
     colors: FIRE,
-    burstAt: 2000,
-    hero: { entrance: "rise", y: 64, idle: "glow", delay: 0.2 },
-    back: () => (
-      <>
-        <Sky layers={["linear-gradient(180deg,#020617 0%,#111827 60%,#1c1917 100%)"]} />
-        <Stars count={60} height={50} />
-        <Glow y={74} size="100vmin" color="rgba(251,146,60,0.7)" motion="flicker" />
-        <Figures at={[14, 28, 72, 86]} color="#0c0a09" motion="sway" height="22vh" bottom={6} />
-        {embersFrom(50, 60)}
-      </>
-    ),
+    burstAt: null,
+    hero: null,
+    back: () => <StoryFireScene />,
   },
 
   // The old symbols appear across the screen one by one, and the pattern spins into place.
