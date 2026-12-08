@@ -11,6 +11,7 @@ const AuthLayout = lazy(() => import("@/layouts/AuthLayout"));
 const AppLayout = lazy(() => import("@/layouts/AppLayout"));
 const AdminLayout = lazy(() => import("@/layouts/AdminLayout"));
 const AdminCowryPage = lazy(() => import("@/pages/app/admin/cowry"));
+const AdminVideoTestPage = lazy(() => import("@/pages/app/admin/video-test"));
 
 const LoginPage = lazy(() => import("@/pages/auth/login"));
 const MfaChallengePage = lazy(() => import("@/pages/auth/mfa-challenge"));
@@ -179,7 +180,10 @@ export const router = createBrowserRouter([
         children: [
           {
             Component: AdminLayout,
-            children: [{ path: Routes.app.admin.cowry, Component: AdminCowryPage }],
+            children: [
+              { path: Routes.app.admin.cowry, Component: AdminCowryPage },
+              { path: Routes.app.admin.videoTest, Component: AdminVideoTestPage },
+            ],
           },
         ],
       },
