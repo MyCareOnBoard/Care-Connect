@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 // Types only. The SDK itself is imported dynamically below — see the note on the effect.
-import type { Publisher, Session } from "@vonage/client-sdk-video"
+import type { Room } from "livekit-client"
 import { Maximize2, Mic, MicOff, Minus, PhoneOff, Video, VideoOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,59 +24,83 @@ type CallState = "connecting" | "connected" | "reconnecting"
 type VideoOffReason = "camera" | "quality"
 
 /**
- * What we track about someone else's stream.
+ * What we track about someone else in the call.
  *
- * Held in state rather than read off the SDK's `Stream` object on render, because a
- * mutating object is not something React re-renders for: the camera going off changes the
- * stream in place, and only an event handler writing to state can make the screen follow.
+ * Held in state rather than read off the SDK's participant objects on render, because those
+ * objects mutate in place and React does not re-render for that: the camera going off
+ * changes the participant, and only an event handler writing to state can make the screen
+ * follow.
  */
 type RemoteStream = {
   streamId: string
-  /** The name the other side published, if it published one. */
+  /** The display name the server put in their token, if any. */
   name: string
   /** Null while video is flowing. */
   videoOff: VideoOffReason | null
 }
 
 /**
- * Turn an SDK error into something a clinician can act on.
+ * Turn an SDK or browser error into something a participant can act on.
  *
- * The SDK's own messages are written for developers ("OT_USER_MEDIA_ACCESS_DENIED"), and the
- * two failures that actually happen in the field — a blocked camera permission and an
- * expired token — both need the *user* to do something specific. Anything unrecognised falls
- * through to the SDK's message rather than being flattened into "something went wrong",
- * because a real message is easier to report than a generic one.
+ * The raw messages are written for developers, and the failures that actually happen in the
+ * field — a blocked camera permission, an expired token, a server that cannot be reached —
+ * each need the *user* to do something specific. Errors are recognised by their `name` and
+ * `reason` rather than by class, because the SDK is loaded lazily and the class is not
+ * available where this runs. Anything unrecognised falls through to its own message rather
+ * than being flattened into "something went wrong", which is easier to report.
  */
-function callErrorMessage(error: { name?: string; message?: string } | undefined): string {
+function callErrorMessage(
+  error: { name?: string; message?: string; reason?: number; status?: number } | undefined,
+): string {
   switch (error?.name) {
-    case "OT_USER_MEDIA_ACCESS_DENIED":
-    case "OT_CONSTRAINTS_NOT_SATISFIED":
-      return "Your browser blocked access to the camera or microphone. Allow it in the address bar, then rejoin."
-    case "OT_NO_DEVICES_FOUND":
-    case "OT_NO_VIDEO_CAPTURE_DEVICES":
-      return "No camera or microphone was found on this device."
-    case "OT_AUTHENTICATION_ERROR":
-    case "OT_INVALID_SESSION_ID":
-      return "This call link has expired. Close this and rejoin from the booking."
-    case "OT_NOT_CONNECTED":
-      return "The connection to the call was lost."
+    case "NotAllowedError":
+    case "PermissionDeniedError":
+    case "SecurityError":
+      return "Your browser blocked access to the microphone or camera. Allow it in the address bar, then rejoin."
+    case "NotFoundError":
+    case "DevicesNotFoundError":
+      return "No microphone or camera was found on this device."
+    case "NotReadableError":
+    case "TrackStartError":
+      return "Your microphone or camera is being used by another app. Close it, then rejoin."
+    case "ConnectionError":
+      // reason 0 is NotAllowed: the server refused the token, which here means it expired.
+      if (error.reason === 0 || error.status === 401 || error.status === 403) {
+        return "This call link has expired. Close this and rejoin from the booking."
+      }
+      return "Couldn't reach the call server. Check your connection and rejoin."
     default:
       return error?.message || "The call ended unexpectedly."
   }
 }
 
+/** True for the device errors where carrying on without video is the right response. */
+function isCameraUnavailable(error: { name?: string } | undefined): boolean {
+  return (
+    error?.name === "NotAllowedError" ||
+    error?.name === "PermissionDeniedError" ||
+    error?.name === "NotFoundError" ||
+    error?.name === "DevicesNotFoundError" ||
+    error?.name === "NotReadableError" ||
+    error?.name === "TrackStartError"
+  )
+}
+
 /**
- * Vonage Video call for a booking.
+ * Video call for a booking, on our own LiveKit server.
  *
- * Replaces the Daily Prebuilt embed. The two are not equivalent in what they hand you:
- * Prebuilt shipped an entire call UI inside an iframe, whereas the Vonage client SDK gives
- * only streams and elements — so every control on this screen is ours to draw. It is kept
- * deliberately minimal for a 1:1 clinical visit: the other party, your own preview, mic and
- * camera, leave. No chat, no screen share, no participant list, because nothing in a
- * telehealth visit needs them and each one is another surface to get wrong.
+ * Replaces the Vonage embed. The server hands this component a room address and a token and
+ * nothing else; every control on this screen is ours to draw. It is kept deliberately
+ * minimal for a 1:1 clinical visit: the other party, your own preview, mic and camera,
+ * leave. No chat, no screen share, no participant list, because nothing in a telehealth
+ * visit needs them and each one is another surface to get wrong.
  *
- * The session is created server-side once per booking and reused; this component only
- * fetches a fresh per-participant token and connects, so rejoining costs nothing.
+ * Two choices here are about bandwidth, which is what the media server bills for and what
+ * many of our users' connections are short of: video is capped at a modest bitrate and sent
+ * at several quality levels so a weak link steps down instead of freezing, and a camera that
+ * cannot start leaves the call going with audio only rather than failing it.
+ *
+ * The room is named from the booking, so rejoining needs nothing but a fresh token.
  */
 export function VideoCallFrame({
   booking,
@@ -95,9 +119,9 @@ export function VideoCallFrame({
    * Render as a thumbnail rather than a full screen.
    *
    * A prop rather than a separate component, and toggled without remounting anything,
-   * because remounting is exactly what minimizing must not do: the session, the publisher
-   * and both subscriptions live in this component's refs, so a second instance would tear
-   * down the call it is meant to preserve.
+   * because remounting is exactly what minimizing must not do: the room and its tracks live
+   * in this component's refs, so a second instance would tear down the call it is meant to
+   * preserve.
    */
   compact?: boolean
   /** Omitted where there is nowhere to minimize to, which hides the control. */
@@ -118,12 +142,13 @@ export function VideoCallFrame({
   const publisherName = (canManage ? booking.professionalName : booking.clientName) || undefined
   const remoteRef = useRef<HTMLDivElement>(null)
   const localRef = useRef<HTMLDivElement>(null)
-  const sessionRef = useRef<Session | null>(null)
-  const publisherRef = useRef<Publisher | null>(null)
+  const roomRef = useRef<Room | null>(null)
   const onLeaveRef = useRef(onLeave)
   onLeaveRef.current = onLeave
 
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [audioBlocked, setAudioBlocked] = useState(false)
   const [state, setState] = useState<CallState>("connecting")
   const [remoteStreams, setRemoteStreams] = useState<RemoteStream[]>([])
   const [micOn, setMicOn] = useState(true)
@@ -131,144 +156,171 @@ export function VideoCallFrame({
 
   useEffect(() => {
     // Guards the whole async path: the dialog can close mid-connect, and StrictMode runs
-    // this effect twice in development. Without it the second run leaves a live session
+    // this effect twice in development. Without it the second run leaves a live room
     // publishing from a component nobody is looking at.
     let cancelled = false
+    // Held here so cleanup clears the same elements this run filled, not whatever the refs
+    // point at by then.
+    const remoteContainer = remoteRef.current
+    const localContainer = localRef.current
 
     const connect = async () => {
       try {
-        // The client SDK is ~2.5 MB, and this is the only screen that needs it — a static
+        // The client SDK is large, and this is the only screen that needs it — a static
         // import pulls it into the chunk behind the schedule, making every professional
         // download a video stack to look at their day. Loaded in parallel with the token
         // request so the split costs no extra wait.
-        const [access, sdk] = await Promise.all([
-          getVideoRoom(bookingId),
-          import("@vonage/client-sdk-video"),
-        ])
-        const OT = sdk.default
+        const [access, sdk] = await Promise.all([getVideoRoom(bookingId), import("livekit-client")])
+        const { Room, RoomEvent, Track, DisconnectReason, VideoPresets } = sdk
         const remoteEl = remoteRef.current
         const localEl = localRef.current
         if (cancelled || !remoteEl || !localEl) return
 
-        const session = OT.initSession(access.applicationId, access.sessionId)
-        sessionRef.current = session
+        const room = new Room({
+          // Only subscribe to the quality the tile can actually show, and stop sending
+          // layers nobody is receiving. Both save the server's outbound bandwidth.
+          adaptiveStream: true,
+          dynacast: true,
+          videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
+          audioCaptureDefaults: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          publishDefaults: {
+            // The ceiling for the top layer. A 720p face-and-shoulders picture looks fine at
+            // this rate; more would only spend bandwidth on detail nobody needs.
+            videoEncoding: { maxBitrate: 900_000, maxFramerate: 24 },
+            // Lower layers the server can fall back to when the other side's link is weak.
+            videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+            dtx: true,
+            red: true,
+          },
+        })
+        roomRef.current = room
 
-        session.on("streamCreated", (event) => {
-          // Fires only for the *other* participants — a publisher's own stream is reported
-          // on the publisher, not the session — so anything here is remote by definition.
+        // Rebuild the list of other participants from the room. Simpler and safer than
+        // patching it event by event: every event below that could change what the screen
+        // shows just calls this.
+        const refreshRemote = () => {
           if (cancelled) return
-          const subscriber = session.subscribe(
-            event.stream,
-            remoteEl,
-            {
-              insertMode: "append",
-              width: "100%",
-              height: "100%",
-              fitMode: "cover",
-              showControls: false,
-            },
-            (subscribeError) => {
-              if (subscribeError && !cancelled) setError(callErrorMessage(subscribeError))
-            },
-          )
+          const next: RemoteStream[] = []
+          room.remoteParticipants.forEach((participant) => {
+            const camera = participant.getTrackPublication(Track.Source.Camera)
+            let videoOff: VideoOffReason | null = null
+            if (!camera || camera.isMuted) {
+              videoOff = "camera"
+            } else if (
+              camera.isSubscribed &&
+              camera.videoTrack?.streamState === Track.StreamState.Paused
+            ) {
+              // Subscribed and unmuted but not flowing: the server paused it because the
+              // connection cannot carry it, which is not the same as the camera being off.
+              videoOff = "quality"
+            }
+            next.push({
+              streamId: participant.sid,
+              name: participant.name || "",
+              videoOff,
+            })
+          })
+          setRemoteStreams(next)
+        }
 
-          const { streamId, name, hasVideo } = event.stream
-          const setVideoOff = (videoOff: VideoOffReason | null) => {
+        const attachLocalPreview = () => {
+          if (cancelled) return
+          const track = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack
+          localEl.replaceChildren()
+          if (!track) return
+          const el = track.attach()
+          // Only the local preview is mirrored — it is your own reflection, and an
+          // unmirrored one reads as reversed. The remote tile must not be.
+          el.style.cssText = "width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"
+          localEl.appendChild(el)
+        }
+
+        room
+          .on(RoomEvent.TrackSubscribed, (track) => {
             if (cancelled) return
-            setRemoteStreams((prev) =>
-              prev.map((s) => (s.streamId === streamId ? { ...s, videoOff } : s)),
-            )
-          }
-
-          // Subscriber events rather than the session's `streamPropertyChanged`: these fire
-          // both when the publisher turns the camera off and when the SDK drops video to
-          // cope with a weak connection. The property watch only sees the first, and the
-          // second looks exactly the same on screen.
-          subscriber.on("videoDisabled", (videoEvent) => {
-            setVideoOff(videoEvent.reason === "publishVideo" ? "camera" : "quality")
+            const el = track.attach()
+            if (track.kind === Track.Kind.Video) {
+              el.style.cssText = "width:100%;height:100%;object-fit:cover"
+            }
+            // Audio elements are appended too: an element outside the document can be
+            // refused by the browser's autoplay rules, and is easy to lose track of.
+            remoteEl.appendChild(el)
+            refreshRemote()
           })
-          subscriber.on("videoEnabled", () => setVideoOff(null))
-
-          setRemoteStreams((prev) =>
-            prev.some((s) => s.streamId === streamId)
-              ? prev
-              : [...prev, { streamId, name, videoOff: hasVideo ? null : "camera" }],
-          )
-        })
-
-        session.on("streamDestroyed", (event) => {
-          // The SDK removes the element itself on this event, so only the bookkeeping is
-          // ours — unsubscribing here would double-remove.
-          const { streamId } = event.stream
-          setRemoteStreams((prev) => prev.filter((s) => s.streamId !== streamId))
-        })
-
-        // The SDK reconnects on its own, so these two only change what the user is told.
-        session.on("sessionReconnecting", () => {
-          if (!cancelled) setState("reconnecting")
-        })
-        session.on("sessionReconnected", () => {
-          if (!cancelled) setState("connected")
-        })
-
-        session.on("sessionDisconnected", (event) => {
-          // Our own cleanup disconnect also lands here; `cancelled` is already set by then,
-          // so it cannot fire a leave for a component that is unmounting anyway.
-          if (cancelled) return
-          if (event.reason === "networkDisconnected") {
+          .on(RoomEvent.TrackUnsubscribed, (track) => {
+            track.detach().forEach((el) => el.remove())
+            refreshRemote()
+          })
+          .on(RoomEvent.TrackMuted, refreshRemote)
+          .on(RoomEvent.TrackUnmuted, refreshRemote)
+          .on(RoomEvent.TrackPublished, refreshRemote)
+          .on(RoomEvent.TrackUnpublished, refreshRemote)
+          .on(RoomEvent.TrackStreamStateChanged, refreshRemote)
+          .on(RoomEvent.ParticipantConnected, refreshRemote)
+          .on(RoomEvent.ParticipantDisconnected, refreshRemote)
+          .on(RoomEvent.LocalTrackPublished, attachLocalPreview)
+          .on(RoomEvent.LocalTrackUnpublished, attachLocalPreview)
+          // The SDK reconnects on its own, so these two only change what the user is told.
+          .on(RoomEvent.Reconnecting, () => {
+            if (!cancelled) setState("reconnecting")
+          })
+          .on(RoomEvent.Reconnected, () => {
+            if (!cancelled) setState("connected")
+          })
+          .on(RoomEvent.AudioPlaybackStatusChanged, () => {
+            if (!cancelled) setAudioBlocked(!room.canPlaybackAudio)
+          })
+          .on(RoomEvent.Disconnected, (reason) => {
+            // Our own cleanup disconnect also lands here; `cancelled` is already set by
+            // then, so it cannot fire a leave for a component that is unmounting anyway.
+            if (cancelled) return
+            if (
+              reason === DisconnectReason.CLIENT_INITIATED ||
+              reason === DisconnectReason.PARTICIPANT_REMOVED ||
+              reason === DisconnectReason.ROOM_DELETED
+            ) {
+              onLeaveRef.current()
+              return
+            }
             setError("The connection to the call was lost.")
-            return
-          }
-          onLeaveRef.current()
-        })
-
-        await new Promise<void>((resolve, reject) => {
-          session.connect(access.token, (connectError) => {
-            if (connectError) reject(connectError)
-            else resolve()
           })
-        })
-        if (cancelled) return
 
-        const publisher = await new Promise<Publisher>((resolve, reject) => {
-          const created = OT.initPublisher(
-            localEl,
-            {
-              insertMode: "append",
-              width: "100%",
-              height: "100%",
-              fitMode: "cover",
-              // Only the local preview is mirrored — it is your own reflection, and an
-              // unmirrored one reads as reversed. The remote tile must not be.
-              mirror: true,
-              showControls: false,
-              name: publisherName,
-            },
-            (publishError) => {
-              if (publishError) reject(publishError)
-              else resolve(created)
-            },
-          )
-        })
+        await room.connect(access.serverUrl, access.token)
         if (cancelled) {
-          publisher.destroy()
+          void room.disconnect()
           return
         }
-        publisherRef.current = publisher
+        setState("connected")
+        refreshRemote()
 
-        session.publish(publisher, (publishError) => {
+        // The microphone is the call; the camera is a bonus. A refused or missing microphone
+        // ends the join with a message, but a camera that will not start leaves the call
+        // going with audio only, which on a weak connection is often the better call anyway.
+        await room.localParticipant.setMicrophoneEnabled(true)
+        if (cancelled) return
+        try {
+          await room.localParticipant.setCameraEnabled(true)
+        } catch (cameraError) {
           if (cancelled) return
-          if (publishError) setError(callErrorMessage(publishError))
-          else setState("connected")
-        })
+          if (!isCameraUnavailable(cameraError as { name?: string })) throw cameraError
+          setCameraOn(false)
+          setNotice("Your camera isn't available, so you've joined with audio only.")
+        }
+        attachLocalPreview()
+        setAudioBlocked(!room.canPlaybackAudio)
       } catch (requestError) {
         if (cancelled) return
-        // Two error shapes arrive here: an axios rejection from /video-room, and an OTError
-        // from connect or initPublisher. The latter carries a `name`, which is what makes
-        // the actionable messages above possible.
-        const otName = (requestError as { name?: string } | undefined)?.name
+        // Two error shapes arrive here: an axios rejection from /video-room, and an SDK or
+        // browser error from connect or the devices. The latter carries a `name`, which is
+        // what makes the actionable messages above possible.
+        const name = (requestError as { name?: string } | undefined)?.name
+        const isAxios = (requestError as { isAxiosError?: boolean } | undefined)?.isAxiosError
         setError(
-          typeof otName === "string" && otName.startsWith("OT_")
+          !isAxios && typeof name === "string" && name !== "Error"
             ? callErrorMessage(requestError as { name: string; message?: string })
             : getAuthErrorMessage(requestError),
         )
@@ -279,33 +331,49 @@ export function VideoCallFrame({
 
     return () => {
       cancelled = true
-      publisherRef.current?.destroy()
-      publisherRef.current = null
-      // Disconnecting drops our streams and every subscription with them, so nothing has
-      // to be unsubscribed by hand. The tracked streams are reset so a rejoin does not
-      // start out believing the other side is already here.
-      sessionRef.current?.disconnect()
-      sessionRef.current = null
+      // Disconnecting stops our tracks and drops every subscription with them, so nothing
+      // has to be unpublished by hand. The tracked participants are reset so a rejoin does
+      // not start out believing the other side is already here.
+      const room = roomRef.current
+      roomRef.current = null
+      if (room) {
+        room.removeAllListeners()
+        void room.disconnect()
+      }
+      remoteContainer?.replaceChildren()
+      localContainer?.replaceChildren()
       setRemoteStreams([])
     }
   }, [bookingId, publisherName])
 
   const toggleMic = useCallback(() => {
-    const publisher = publisherRef.current
-    if (!publisher) return
+    const room = roomRef.current
+    if (!room) return
     setMicOn((on) => {
-      publisher.publishAudio(!on)
+      void room.localParticipant.setMicrophoneEnabled(!on).catch(() => setMicOn(on))
       return !on
     })
   }, [])
 
   const toggleCamera = useCallback(() => {
-    const publisher = publisherRef.current
-    if (!publisher) return
+    const room = roomRef.current
+    if (!room) return
     setCameraOn((on) => {
-      publisher.publishVideo(!on)
+      void room.localParticipant
+        .setCameraEnabled(!on)
+        .then(() => setNotice(null))
+        .catch(() => {
+          // Turning the camera on can fail where turning it off cannot: the permission may
+          // still be blocked. Put the button back and say why.
+          setCameraOn(on)
+          setNotice("Your camera isn't available. Check your browser's permissions.")
+        })
       return !on
     })
+  }, [])
+
+  const startAudio = useCallback(() => {
+    void roomRef.current?.startAudio().then(() => setAudioBlocked(false))
   }, [])
 
   if (error) {
@@ -415,6 +483,27 @@ export function VideoCallFrame({
           <p className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-[#d8442a] px-3 py-1 text-xs font-semibold text-white shadow-lg">
             Reconnecting…
           </p>
+        )}
+
+        {/* Two things the participant has to be told that are not errors: they are in the
+            call without video, or the browser is holding back the other side's sound until
+            they tap. Kept out of the way of the reconnect pill, and dropped from the
+            thumbnail where there is no room to read them. */}
+        {!compact && notice && state !== "reconnecting" && (
+          <p className="absolute left-1/2 top-3 z-20 max-w-[90%] -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-center text-xs text-white backdrop-blur-sm">
+            {notice}
+          </p>
+        )}
+        {audioBlocked && (
+          <button
+            type="button"
+            onClick={startAudio}
+            className={`absolute left-1/2 z-30 -translate-x-1/2 rounded-full bg-[#00b4b8] font-semibold text-white shadow-lg ${
+              compact ? "top-2 px-2 py-1 text-[11px]" : "top-14 px-4 py-2 text-sm"
+            }`}
+          >
+            {compact ? "Sound" : "Tap to turn on sound"}
+          </button>
         )}
 
         {/* Own preview, corner-pinned and small: it is a check that you are on camera, not
