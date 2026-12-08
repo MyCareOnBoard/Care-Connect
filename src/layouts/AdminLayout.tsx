@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react"
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from "react-router"
-import { ChevronDown, LogOut, Menu, ShieldCheck, X } from "lucide-react"
+import { ChevronDown, LogOut, Menu, ShieldCheck, Video, X } from "lucide-react"
 import { CowryIcon } from "@/components/cowry/CowryIcon"
 import { CareConnectLogo } from "@/components/auth/CareConnectLogo"
 import { RouteLoader } from "@/components/ui/loader"
@@ -36,14 +36,17 @@ import { cn, getInitials } from "@/lib/utils"
  * with their names on hover, and an initials menu holding Dark mode, Sounds and Sign out —
  * so moving between the two does not feel like changing products.
  *
- * One nav entry today. It is a list rather than a bare header so adding the next console is
+ * One nav entry per console. It is a list rather than a bare header so adding the next one is
  * an entry here and nothing else.
  *
  * On phones and tablets the sections of a console live in a slide-out sidebar, as the
  * member app's pages do; from laptop width up the console shows them as its own tab bar.
  */
 
-const NAV = [{ to: Routes.app.admin.cowry, label: "Cowry economy", icon: CowryNavIcon }]
+const NAV = [
+  { to: Routes.app.admin.cowry, label: "Cowry economy", icon: CowryNavIcon },
+  { to: Routes.app.admin.videoTest, label: "Video test", icon: Video },
+]
 
 function CowryNavIcon({ className }: { className?: string }) {
   return <CowryIcon size={18} className={className} />

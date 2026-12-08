@@ -40,6 +40,7 @@ export const Routes = {
         // has no member view, and a member has no business here.
         admin: {
             cowry: "/admin/cowry",
+            videoTest: "/admin/video-test",
         },
         agency: {
             dashboard: "/agency/dashboard",

@@ -240,6 +240,26 @@ export async function getVideoRoom(id: string): Promise<VideoRoomAccess> {
   return data.data
 }
 
+export interface VideoTestAccess extends VideoRoomAccess {
+  /** Unique per call, so two tabs in one room are two participants. */
+  identity: string
+}
+
+/**
+ * Join access to a throwaway `test-<room>`, for the operator console's video test.
+ *
+ * Super admins only (403 otherwise). The room can never be a booking's, and the token lasts
+ * thirty minutes. Call again with the same room to get the other side of a two-person test.
+ */
+export async function getVideoTestAccess(input: {
+  room?: string
+  name?: string
+  role?: "publisher" | "moderator"
+}): Promise<VideoTestAccess> {
+  const { data } = await axiosClient.post("/careconnectBookings/video-test/token", input)
+  return data.data
+}
+
 export interface BookingIssue {
   id: string
   bookingId: string
