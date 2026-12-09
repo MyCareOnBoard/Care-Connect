@@ -404,13 +404,66 @@
     animation: sceneIdleGlow 1.8s ease-in-out infinite;
 }
 
+/* The Story Fire (StoryFire.tsx). Firelight never repeats evenly, so neither do these stops. */
+@keyframes fireLight {
+    0%, 100% { opacity: 0.9; }
+    7% { opacity: 1; }
+    13% { opacity: 0.82; }
+    22% { opacity: 0.96; }
+    31% { opacity: 0.76; }
+    37% { opacity: 0.93; }
+    49% { opacity: 1; }
+    56% { opacity: 0.84; }
+    64% { opacity: 0.97; }
+    73% { opacity: 0.79; }
+    81% { opacity: 0.95; }
+    92% { opacity: 0.86; }
+}
+.fire-light {
+    animation: fireLight 2.3s linear infinite;
+}
+/* The light reaching out as the fire catches. */
+@keyframes fireCatch {
+    from { opacity: 0.12; }
+    to { opacity: 1; }
+}
+.fire-catch {
+    animation: fireCatch 1.5s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+/* The elder's hand, shaping the story. */
+@keyframes fireTell {
+    0%, 100% { transform: rotate(0deg); }
+    22% { transform: rotate(-9deg); }
+    38% { transform: rotate(-6deg); }
+    60% { transform: rotate(5deg); }
+    78% { transform: rotate(1deg); }
+}
+.fire-tell {
+    animation: fireTell 4.2s ease-in-out infinite;
+}
+.fire-smoke {
+    background: radial-gradient(circle, rgba(170, 150, 140, 0.2), rgba(120, 110, 112, 0.08) 50%, transparent 70%);
+}
+/* The drawn flames a browser without WebGL shows instead. */
+@keyframes fireDrawn {
+    0%, 100% { transform: scale(1, 1) skewX(0deg); }
+    30% { transform: scale(0.94, 1.1) skewX(3deg); }
+    65% { transform: scale(1.04, 0.92) skewX(-3deg); }
+}
+.fire-drawn {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: fireDrawn 1s ease-in-out infinite;
+}
+
 /* The scene is handed `still` under reduced motion and drops these classes itself; this is
    the backstop for anything that slips through. */
 @media (prefers-reduced-motion: reduce) {
     .scene-travel, .scene-shard, .scene-pulse, .scene-ripple, .scene-rain, .scene-flash, .scene-fly {
         display: none;
     }
-    [class^="scene-"], [class*=" scene-"] {
+    [class^="scene-"], [class*=" scene-"],
+    .fire-light, .fire-catch, .fire-tell, .fire-drawn {
         animation: none !important;
     }
     .scene-in, .scene-in-slow, .scene-pop, .scene-splat, .scene-words {

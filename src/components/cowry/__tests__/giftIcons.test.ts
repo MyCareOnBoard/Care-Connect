@@ -34,11 +34,23 @@ describe("treasure icons", () => {
     expect(keyOf({ label: "Swahili Brass Incense Burner" })).toBe("swahili-incense-burner")
     expect(keyOf({ label: "Kissi Stone Figure" })).toBe("kissi-figure")
     expect(keyOf({ label: "The Fontomfrom Royal Drum" })).toBe("fontomfrom-drum") // not the crown or drum
+    expect(keyOf({ label: "Fontonfrom Drum" })).toBe("fontomfrom-drum")
+    expect(keyOf({ label: "Assigai Spear" })).toBe("assegai-spear")
+    expect(keyOf({ label: "The Assegai" })).toBe("assegai-spear")
     expect(keyOf({ label: "Timbuktu Manuscripts From Mali" })).toBe("timbuktu-manuscripts")
     expect(keyOf({ label: "Kissing Hearts" })).not.toBe("kissi-figure")
     expect(keyOf({ label: "Masquerade Dance" })).toBe("masquerade") // not the Victory Dance
     expect(keyOf({ label: "The Masquerade" })).toBe("masquerade")
     expect(keyOf({ label: "Victory Dance" })).toBe("victory-dance")
+  })
+
+  it("finds the Fontomfrom and the spear from an id alone, as a post card passes it", () => {
+    for (const id of ["fontonfrom_drum", "fontomfrom-drum", "the_fontomfrom_royal_drum"]) {
+      expect(keyOf({ id })).toBe("fontomfrom-drum")
+    }
+    for (const id of ["assigai_spear", "assegai-spear", "the_assigai_spear"]) {
+      expect(keyOf({ id })).toBe("assegai-spear")
+    }
   })
 
   it("reads the id when the name says nothing", () => {

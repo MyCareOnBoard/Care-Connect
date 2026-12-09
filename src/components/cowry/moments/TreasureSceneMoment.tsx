@@ -28,7 +28,7 @@ export function TreasureSceneMoment({ scene, gift, label, onDone }: { scene: Tre
       {(still) => (
         <SceneStill.Provider value={still}>
           {scene.back()}
-          <Hero gift={gift} {...scene.hero} />
+          {scene.hero !== null && <Hero gift={gift} {...scene.hero} />}
           {scene.front?.()}
         </SceneStill.Provider>
       )}

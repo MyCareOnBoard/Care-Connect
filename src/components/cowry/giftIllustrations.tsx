@@ -919,41 +919,84 @@ const kissiFigure = ({ L, R }: Paint) => (
 )
 
 /**
- * The fontomfrom, played as a pair: two tall polished drums, the pale upper section set with
- * dark wedges under pegged ears, a twisted rope band, a round carved medallion on each.
+ * The fontomfrom, played as a pair: two tall polished drums, pale and glossy above, with dark
+ * cords down to a band of black rope and pegs round the rim. Each carries a round black
+ * medallion with its symbol raised in the wood: four joined discs, a horseshoe cut in each.
  */
-const fontomfromDrum = ({ L, R }: Paint) => {
+const fontomfromDrum = ({ L }: Paint) => {
   const drum = (cx: number) => (
     <g key={cx}>
-      {/* The body, swelling below the rope and narrowing to the foot. */}
-      <path d={`M${cx - 19} 18 C ${cx - 23} 40, ${cx - 22} 66, ${cx - 14} 92 L${cx + 14} 92 C ${cx + 22} 66, ${cx + 23} 40, ${cx + 19} 18 Z`} fill={L("earth")} {...O} />
-      <path d={`M${cx - 15} 50 C ${cx - 16} 66, ${cx - 13} 80, ${cx - 9} 90 M${cx + 15} 50 C ${cx + 16} 66, ${cx + 13} 80, ${cx + 9} 90`} stroke="#c2703d" strokeWidth="1" fill="none" opacity="0.5" />
-      {/* The pale upper section and its dark wedges. */}
-      <path d={`M${cx - 19} 18 L${cx + 19} 18 L${cx + 20.5} 36 L${cx - 20.5} 36 Z`} fill={L("pine")} {...O} strokeWidth="1" />
-      {[-12, 0, 12].map((dx) => (
-        <path key={dx} d={`M${cx + dx - 3} 21 L${cx + dx + 3} 21 L${cx + dx + 1.2} 35 L${cx + dx - 1.2} 35 Z`} fill="#2b140a" opacity="0.85" />
+      {/* The body: broad at the shoulder, narrowing to the foot, with the grain showing. */}
+      <path d={`M${cx - 21} 44 C ${cx - 22} 62, ${cx - 18} 80, ${cx - 13} 94 Q ${cx} 97 ${cx + 13} 94 C ${cx + 18} 80, ${cx + 22} 62, ${cx + 21} 44 Z`} fill={L("earth")} {...O} />
+      <path d={`M${cx - 16} 52 C ${cx - 16} 68, ${cx - 12} 82, ${cx - 9} 92 M${cx - 4} 80 L${cx - 3} 94 M${cx + 5} 80 L${cx + 4} 94 M${cx + 17} 52 C ${cx + 16} 68, ${cx + 13} 82, ${cx + 10} 91`} stroke="#d08a4a" strokeWidth="1" fill="none" opacity="0.5" strokeLinecap="round" />
+      {/* The pale, polished upper section, and the cords down it. */}
+      <path d={`M${cx - 18} 12 L${cx + 18} 12 L${cx + 20.5} 35 L${cx - 20.5} 35 Z`} fill={L("pine")} {...O} />
+      <path d={`M${cx - 14} 15 L${cx - 15} 33`} stroke="#ffffff" strokeWidth="2.4" opacity="0.5" strokeLinecap="round" />
+      {[-9, 2, 12].map((dx) => (
+        <g key={dx}>
+          <path d={`M${cx + dx - 1.6} 17 L${cx + dx + 1.6} 17 L${cx + dx + 3} 34 L${cx + dx - 3} 34 Z`} fill="#24110a" />
+          <rect x={cx + dx - 2} y="12.5" width="4" height="7" rx="1.8" fill={solid("pine")} stroke="#24110a" strokeWidth="1" />
+        </g>
       ))}
-      {/* The pegged ears at the rim. */}
-      <path d={`M${cx - 18} 20 L${cx - 22} 13.5 L${cx - 16} 15 Z M${cx + 18} 20 L${cx + 22} 13.5 L${cx + 16} 15 Z`} fill={L("pine")} {...O} strokeWidth="1" />
-      {/* The twisted rope band. */}
-      <path d={`M${cx - 20.5} 36 L${cx + 20.5} 36 L${cx + 21} 46 L${cx - 21} 46 Z`} fill="#2b140a" opacity="0.9" />
-      <path d={`M${cx - 20} 39 H${cx + 20} M${cx - 20.5} 42.5 H${cx + 20.5}`} stroke="#b08968" strokeWidth="1.2" strokeDasharray="2 1.4" />
-      {/* The carved medallion: a ring, and the paired loops inside it. */}
-      <circle cx={cx} cy="64" r="12.5" fill={R("wood")} stroke="#2b140a" strokeWidth="2.4" />
-      {[[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([dx, dy]) => (
-        <circle key={`${dx}${dy}`} cx={cx + dx} cy={64 + dy} r="3.4" fill="none" stroke="#2b140a" strokeWidth="1.8" />
+      {/* The pegs standing out from the rim. */}
+      {[-1, 1].map((side) => (
+        <path key={side} d={`M${cx + side * 16.5} 17 L${cx + side * 22.5} 13.5`} stroke="#24110a" strokeWidth="5" strokeLinecap="round" />
+      ))}
+      {[-1, 1].map((side) => (
+        <path key={side} d={`M${cx + side * 16.5} 17 L${cx + side * 22.5} 13.5`} stroke="#e8b684" strokeWidth="3" strokeLinecap="round" />
       ))}
       {/* The skin. */}
-      <ellipse cx={cx} cy="17" rx="19" ry="4.5" fill={L("pine")} {...O} />
-      <ellipse cx={cx - 8} cy="56" rx="1.8" ry="7" transform={`rotate(8 ${cx - 8} 56)`} {...SHINE} opacity="0.3" />
+      <ellipse cx={cx} cy="11" rx="18" ry="4" fill={L("cream")} {...O} />
+      {/* The rope, wound four times round. */}
+      {[35.5, 38.8, 42.1, 45.4].map((y) => (
+        <g key={y}>
+          <rect x={cx - 21.5} y={y - 1.7} width="43" height="3.5" rx="1.7" fill="#24110a" />
+          <path d={`M${cx - 18} ${y - 0.5} H${cx + 12}`} stroke="#8a6a52" strokeWidth="0.8" strokeLinecap="round" />
+        </g>
+      ))}
+      {/* The medallion. */}
+      <circle cx={cx} cy="65" r="15" fill="#1c0d07" stroke="#c9824a" strokeWidth="1.8" />
+      {[[-5, 60], [5, 60], [-5, 70], [5, 70]].map(([dx, y]) => (
+        <circle key={`${dx}${y}`} cx={cx + dx} cy={y} r="6" fill="#e2a064" />
+      ))}
+      {[[-5, 60], [5, 60], [-5, 70], [5, 70]].map(([dx, y]) => (
+        <path key={`${dx}${y}`} d={`M${cx + dx - 2.1} ${y + 2.5} A3.2 3.2 0 1 1 ${cx + dx + 2.1} ${y + 2.5}`} fill="none" stroke="#1c0d07" strokeWidth="1.9" strokeLinecap="round" />
+      ))}
+      <circle cx={cx} cy="65" r="1.5" fill="#1c0d07" />
     </g>
   )
   return (
     <>
-      <ellipse cx="50" cy="93" rx="46" ry="4" fill="#2b140a" opacity="0.2" />
+      <ellipse cx="50" cy="94" rx="44" ry="4" fill="#2b140a" opacity="0.2" />
       {drum(26)}
       {drum(74)}
     </>
+  )
+}
+
+/**
+ * The assegai: a long black blade, square at the shoulder and ridged down the middle, on a
+ * narrow black neck that sockets onto a plain wooden shaft. Drawn upright and leaned across
+ * the view, so it can be as long as it is. The pale edge keeps the black clear of a dark page.
+ */
+const assegaiSpear = ({ L }: Paint) => {
+  const blade = "M50 -19 C 57 -6, 60.5 10, 60.5 24 L60.5 38 Q 60.5 43 55.5 43.5 L44.5 43.5 Q 39.5 43 39.5 38 L39.5 24 C 39.5 10, 43 -6, 50 -19 Z"
+  return (
+    <g transform="rotate(45 50 50)">
+      {/* The shaft, and its grain. */}
+      <rect x="45" y="62" width="10" height="57" rx="2.5" fill={L("pine")} {...O} />
+      <path d="M48 72 V94 M51.8 75 V113 M48.4 100 V115" stroke="#8a4f22" strokeWidth="1" opacity="0.55" strokeLinecap="round" />
+      {/* The neck, widening to grip the shaft. */}
+      <path d="M46.6 40 L53.4 40 L56 69 L44 69 Z" fill={L("dark")} stroke="#94a3b8" strokeWidth="1.2" strokeLinejoin="round" />
+      {/* The blade: one face in the light, the other turned away. */}
+      <path d={blade} fill="#111827" />
+      <path d="M50 -19 C 43 -6, 39.5 10, 39.5 24 L39.5 38 Q 39.5 43 44.5 43.5 L50 43.5 Z" fill={L("dark")} />
+      <path d={blade} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* The ridge, running out from the neck to the point. */}
+      <path d="M47.6 43 L50 -8 L52.4 43 Z" fill="#64748b" />
+      <path d="M50 -10 V42" stroke="#e2e8f0" strokeWidth="1" opacity="0.8" strokeLinecap="round" />
+      <path d="M44.6 4 C 43 12, 42.6 20, 42.7 32" stroke="#ffffff" strokeWidth="1.6" fill="none" opacity="0.6" strokeLinecap="round" />
+    </g>
   )
 }
 
@@ -1027,13 +1070,14 @@ const DRAW: Record<GiftIllustrationKind, (paint: Paint) => JSX.Element> = {
   "swahili-incense-burner": swahiliIncenseBurner,
   "kissi-figure": kissiFigure,
   "fontomfrom-drum": fontomfromDrum,
+  "assegai-spear": assegaiSpear,
   "timbuktu-manuscripts": timbuktuManuscripts,
   masquerade,
 }
 
 /** The drawing for one catalogue gift, its gradients prefixed with `id` so many can share a page. */
 export function drawGiftIllustration(kind: GiftIllustrationKind, id: string): JSX.Element {
-  const paint: Paint = { L: (c) => `url(#${id}-${c})`, R: (c) => `url(#${id}-${c}-r)` }
+  const paint: Paint = { id, L: (c) => `url(#${id}-${c})`, R: (c) => `url(#${id}-${c}-r)` }
   return (
     <>
       {palette(id)}
