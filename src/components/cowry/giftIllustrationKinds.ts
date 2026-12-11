@@ -23,6 +23,8 @@ export const GIFT_ILLUSTRATION_KINDS = [
   "mbira", "oldowan-chopper", "healing-horizon", "breath-of-morning",
   "nubian-jewellery", "mossi-horseman", "swahili-incense-burner", "kissi-figure", "fontomfrom-drum",
   "timbuktu-manuscripts", "masquerade", "assegai-spear",
+  // Specials, worn as photographs of the piece
+  "baobab-tree", "dzimba-stone-house", "masai-shield", "queen-edea-mask", "nok-terracotta",
 ] as const
 
 export type GiftIllustrationKind = (typeof GIFT_ILLUSTRATION_KINDS)[number]

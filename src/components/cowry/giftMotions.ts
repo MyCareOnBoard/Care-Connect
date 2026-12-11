@@ -131,6 +131,11 @@ const MOVES: Record<string, Line> = {
   "assegai-spear": ["shimmer", "spark", "cross"],
   "timbuktu-manuscripts": ["gust", "spark", "flutter"],
   masquerade: ["hop", "confetti", "pop"],
+  "baobab-tree": ["sway", "leaf", "flutter"],
+  "masai-shield": ["shimmer", "spark", "cross"],
+  "dzimba-stone-house": ["rumble", "spark", "fall"],
+  "queen-edea-mask": ["shimmer", "spark", "fall"],
+  "nok-terracotta": ["shimmer", "spark", "fall"],
 
   /* Everyday */
   clap: ["clap", "ray", "pop"],

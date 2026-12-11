@@ -985,6 +985,8 @@ export const TREASURE_SCENES: Record<SceneKey, TreasureScene> = {
 
 /** The scene a Treasure's name selects, if it has one of its own. */
 export function treasureSceneFor(gift: GiftLike | null | undefined): TreasureScene | null {
-  const key = matchGiftByName(gift)?.key
+  // The Special Baobab Tree wears a photograph, but its film falls back to the baobab's scene.
+  const name = matchGiftByName(gift)?.key
+  const key = name === "baobab-tree" ? "baobab" : name
   return key && key in TREASURE_SCENES ? TREASURE_SCENES[key as SceneKey] : null
 }

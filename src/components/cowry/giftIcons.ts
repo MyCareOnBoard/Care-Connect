@@ -101,6 +101,11 @@ export interface GiftIconRule {
   tint?: "silver" | "diamond"
   /** Legendary gifts sit on a gold-rimmed coin with a moving shine — see GiftIcon. */
   legendary?: boolean
+  /**
+   * The piece's own photograph (the Specials). Its name then wins over a catalogue `icon`
+   * override, so an emoji or older icon set on the gift cannot hide the photo.
+   */
+  photo?: boolean
   /** The base colour; highlights and shadows are worked out from it. */
   color: string
   /** "solid" shades the shape itself; the default puts the icon on a 3D coin. */
@@ -151,6 +156,8 @@ export const GIFT_ICON_RULES: GiftIconRule[] = [
   { key: "legacy", match: ["legacy"], icon: "art", art: "legacy", color: "#7c2d12" },
 
   // Nature
+  // The Special "Baobab Tree", filmed, before the everyday "The Baobab" — see the Specials below.
+  { key: "baobab-tree", match: ["baobab tree"], icon: "art", art: "baobab-tree", color: "#65a30d", photo: true },
   { key: "baobab", match: ["baobab"], icon: "art", art: "baobab", color: "#65a30d" },
   { key: "golden-sunset", match: ["golden sunset"], icon: "art", art: "golden-sunset", color: "#ea580c" },
   { key: "first-rain", match: ["first rain"], icon: "art", art: "first-rain", color: "#2563eb" },
@@ -208,6 +215,12 @@ export const GIFT_ICON_RULES: GiftIconRule[] = [
   { key: "timbuktu-manuscripts", match: ["timbuktu*", "tombouctou"], icon: "art", art: "timbuktu-manuscripts", color: "#a16207" },
   // Up here, so "Masquerade Dance" is the masquerade, not the Victory Dance.
   { key: "masquerade", match: ["masquerade*"], icon: "art", art: "masquerade", color: "#dc2626" },
+  // Specials worn as photographs of the piece, matched by the same words as their films.
+  // (The Baobab Tree is with the Nature Treasures, ahead of the everyday baobab.)
+  { key: "masai-shield", match: ["masai*", "maasai*"], icon: "art", art: "masai-shield", color: "#b91c1c", photo: true },
+  { key: "dzimba-stone-house", match: ["dzimba*", "stone house", "stone houses", "great zimbabwe"], icon: "art", art: "dzimba-stone-house", color: "#8a7a6b", photo: true },
+  { key: "queen-edea-mask", match: ["edea", "idia"], icon: "art", art: "queen-edea-mask", color: "#334155", photo: true },
+  { key: "nok-terracotta", match: ["nok", "terracotta", "terracata"], icon: "art", art: "nok-terracotta", color: "#c2703d", photo: true },
 
   /* ── The catalogue, by name ────────────────────────────────────────────────
      First, so an exact gift name always wins over the general word rules further down
@@ -374,6 +387,9 @@ const RULES_BY_KEY = new Map(GIFT_ICON_RULES.map((rule) => [rule.key, rule]))
 const looksLikeEmoji = (value: string) => value.length <= 8 && /[^ -~]/.test(value)
 
 export function resolveGiftIcon(gift: GiftLike | null | undefined): ResolvedGiftIcon {
+  const byName = matchGiftByName(gift)
+  if (byName?.photo) return { kind: "rule", rule: byName }
+
   const override = gift?.icon?.trim()
   if (override) {
     const rule = RULES_BY_KEY.get(override.toLowerCase())
@@ -381,7 +397,7 @@ export function resolveGiftIcon(gift: GiftLike | null | undefined): ResolvedGift
     if (looksLikeEmoji(override)) return { kind: "emoji", emoji: override, color: FALLBACK.color }
   }
 
-  return { kind: "rule", rule: matchGiftByName(gift) ?? FALLBACK }
+  return { kind: "rule", rule: byName ?? FALLBACK }
 }
 
 /**
