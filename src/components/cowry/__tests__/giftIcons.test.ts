@@ -44,6 +44,35 @@ describe("treasure icons", () => {
     expect(keyOf({ label: "Victory Dance" })).toBe("victory-dance")
   })
 
+  it("gives the five photographed Specials their own pictures, by name or by id", () => {
+    expect(keyOf({ label: "Baobab Tree" })).toBe("baobab-tree")
+    expect(keyOf({ label: "The Baobab" })).toBe("baobab") // the everyday Treasure keeps its drawing
+    expect(keyOf({ label: "Masai Shield" })).toBe("masai-shield")
+    expect(keyOf({ label: "Maasai Shield" })).toBe("masai-shield")
+    expect(keyOf({ label: "Dzimba Stone House" })).toBe("dzimba-stone-house")
+    expect(keyOf({ label: "Dzimba-dza-mabwe" })).toBe("dzimba-stone-house")
+    expect(keyOf({ label: "Queen Edea Mask" })).toBe("queen-edea-mask")
+    expect(keyOf({ label: "Queen Idia Mask" })).toBe("queen-edea-mask")
+    expect(keyOf({ label: "Ancient Nok Terracotta Art" })).toBe("nok-terracotta")
+    expect(keyOf({ label: "Ancient-Nok-Terracata-Art" })).toBe("nok-terracotta")
+    expect(keyOf({ id: "baobab_tree" })).toBe("baobab-tree")
+    expect(keyOf({ id: "dzimba_stone_house" })).toBe("dzimba-stone-house")
+    expect(keyOf({ id: "queen_edea_mask" })).toBe("queen-edea-mask")
+    expect(keyOf({ label: "Knock Knock" })).not.toBe("nok-terracotta")
+    expect(keyOf({ label: "Maasai Warrior Shield" })).toBe("masai-shield")
+    expect(keyOf({ label: "Great Zimbabwe Stone Houses" })).toBe("dzimba-stone-house")
+    expect(keyOf({ label: "Queen Mother Idia" })).toBe("queen-edea-mask")
+  })
+
+  it("keeps a Special's photograph even when the catalogue gives it another icon", () => {
+    expect(keyOf({ label: "Masai Shield", icon: "🛡️" })).toBe("masai-shield")
+    expect(keyOf({ label: "Queen Edea Mask", icon: "crown" })).toBe("queen-edea-mask")
+    expect(keyOf({ label: "Dzimba Stone House", icon: "🏰" })).toBe("dzimba-stone-house")
+    expect(keyOf({ label: "Ancient Nok Terracotta Art", icon: "🗿" })).toBe("nok-terracotta")
+    // Everything else still takes the override.
+    expect(keyOf({ label: "Water Drop", icon: "🌸" })).toBe("emoji:🌸")
+  })
+
   it("finds the Fontomfrom and the spear from an id alone, as a post card passes it", () => {
     for (const id of ["fontonfrom_drum", "fontomfrom-drum", "the_fontomfrom_royal_drum"]) {
       expect(keyOf({ id })).toBe("fontomfrom-drum")

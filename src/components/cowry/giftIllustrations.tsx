@@ -1,4 +1,9 @@
 import type { JSX } from "react"
+import baobabTreeImage from "@/assets/imgs/treasures/baobab-tree.webp"
+import dzimbaStoneHouseImage from "@/assets/imgs/treasures/dzimba-stone-house.webp"
+import masaiShieldImage from "@/assets/imgs/treasures/masai-shield.webp"
+import nokTerracottaImage from "@/assets/imgs/treasures/nok-terracotta.webp"
+import queenEdeaMaskImage from "@/assets/imgs/treasures/queen-edea-mask.webp"
 import { O, SHINE, heart, palette, solid, star, type Colour, type Paint } from "@/components/cowry/treasureIllustrations"
 import type { GiftIllustrationKind } from "@/components/cowry/giftIllustrationKinds"
 
@@ -1025,6 +1030,58 @@ const timbuktuManuscripts = ({ L, R }: Paint) => {
   )
 }
 
+/*
+ * The Special Treasures, each worn as a photograph of the piece itself, cut out
+ * (src/assets/imgs/treasures). The image keeps its own proportions inside the box it is given.
+ */
+
+/** The baobab, its roots spread on a patch of ground. */
+const baobabTree = () => (
+  <>
+    <ellipse cx="50" cy="93" rx="42" ry="4" fill="#2b140a" opacity="0.22" />
+    <image href={baobabTreeImage} x="0" y="2" width="100" height="94" />
+  </>
+)
+
+/** The Dzimba-dza-mabwe: the stone tower and walls at dawn, seen through a round stone frame. */
+const dzimbaStoneHouse = ({ id }: Paint) => (
+  <>
+    <defs>
+      <clipPath id={`${id}-dzimba`}>
+        <circle cx="50" cy="50" r="45" />
+      </clipPath>
+    </defs>
+    <image href={dzimbaStoneHouseImage} x="5" y="5" width="90" height="90" clipPath={`url(#${id}-dzimba)`} preserveAspectRatio="xMidYMid slice" />
+    <circle cx="50" cy="50" r="45" fill="none" stroke="#8a7a6b" strokeWidth="4" />
+    <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(40,22,10,0.45)" strokeWidth="1.2" />
+  </>
+)
+
+/** The Maasai shield over its two crossed spears. */
+const masaiShield = () => <image href={masaiShieldImage} x="2" y="0" width="96" height="100" />
+
+/** Queen Idia's mask, in black bronze. A warm glow behind keeps it clear of a dark page. */
+const queenEdeaMask = ({ id }: Paint) => (
+  <>
+    <defs>
+      <radialGradient id={`${id}-idia-glow`}>
+        <stop offset="0%" stopColor="#f5d6a8" stopOpacity="0.75" />
+        <stop offset="100%" stopColor="#f5d6a8" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="40" ry="50" fill={`url(#${id}-idia-glow)`} />
+    <image href={queenEdeaMaskImage} x="20" y="0" width="60" height="100" />
+  </>
+)
+
+/** The Nok terracotta: the seated figure, chin on its raised knee. */
+const nokTerracotta = () => (
+  <>
+    <ellipse cx="50" cy="96" rx="24" ry="3" fill="#2b140a" opacity="0.22" />
+    <image href={nokTerracottaImage} x="16" y="0" width="68" height="98" />
+  </>
+)
+
 const DRAW: Record<GiftIllustrationKind, (paint: Paint) => JSX.Element> = {
   clap,
   "thumbs-up": thumbsUp,
@@ -1073,6 +1130,11 @@ const DRAW: Record<GiftIllustrationKind, (paint: Paint) => JSX.Element> = {
   "assegai-spear": assegaiSpear,
   "timbuktu-manuscripts": timbuktuManuscripts,
   masquerade,
+  "baobab-tree": baobabTree,
+  "dzimba-stone-house": dzimbaStoneHouse,
+  "masai-shield": masaiShield,
+  "queen-edea-mask": queenEdeaMask,
+  "nok-terracotta": nokTerracotta,
 }
 
 /** The drawing for one catalogue gift, its gradients prefixed with `id` so many can share a page. */
