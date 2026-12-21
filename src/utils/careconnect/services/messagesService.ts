@@ -27,6 +27,8 @@ export interface CareConnectConversation {
   lastMessageSenderId?: string | null
   messageCount?: number
   unread: number
+  /** False when the other person has turned messages off. Only on a single conversation fetch. */
+  canSend?: boolean
 }
 
 export interface CareConnectMessage {
