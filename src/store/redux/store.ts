@@ -40,7 +40,8 @@ export const store = configureStore({
                 ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
             },
         }),
-    devTools: process.env.VITE_ENVIRONMENT !== 'production',
+    // Pentest #20: never in a built bundle, whatever VITE_ENVIRONMENT says.
+    devTools: import.meta.env.DEV,
 });
 
 export const persistor = persistStore(store);
