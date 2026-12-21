@@ -10,7 +10,7 @@
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore"
 import app, { isFirebaseConfigured } from "@/lib/firebase"
 
-// Keep Firestore reads aligned with API writes (getDb uses x-environment / VITE_API_ENVIRONMENT).
+// Must match the database the backend uses (its DATABASE_ID). The API takes no environment from us.
 // Explicit VITE_FIREBASE_DATABASE_ID overrides auto-selection.
 export const apiEnvironment = import.meta.env.VITE_API_ENVIRONMENT || "staging"
 
