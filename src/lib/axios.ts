@@ -8,34 +8,6 @@ type RetryableConfig = InternalAxiosRequestConfig & { _retriedAfter401?: boolean
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-/**
- * Which backend database every request is routed to, via the `x-environment` header.
- *
- * The header decides which Firestore database the API reads: "staging" gets the named
- * staging database, anything else gets the default one. That makes it the single most
- * consequential variable in the app, and it used to be resolved inline in two places with
- * a silent fallback — so an environment that had never set it read staging without
- * announcing it. Two apps disagreeing that way is invisible from the outside: the account
- * exists, the token verifies, and the API answers "User not found" about a user who is
- * plainly there, in the other database.
- *
- * The default stays "staging" deliberately. Flipping it to production would fix the
- * silence by pointing any deployment that forgot the variable at live data, which is worse
- * than the problem — a forgotten variable should leave you broken, not writing to
- * production. What changes is that it is now said out loud, once, at startup.
- */
-export const API_ENVIRONMENT: string = import.meta.env.VITE_API_ENVIRONMENT || 'staging';
-
-const API_ENVIRONMENT_IS_DEFAULTED = !import.meta.env.VITE_API_ENVIRONMENT;
-
-// Logged once rather than warned per request. Answering "which database am I talking to"
-// should take one glance at the console, not a comparison of two apps' network tabs.
-console.info(
-  API_ENVIRONMENT_IS_DEFAULTED
-    ? `[api] environment "${API_ENVIRONMENT}" (defaulted — VITE_API_ENVIRONMENT is not set)`
-    : `[api] environment "${API_ENVIRONMENT}"`,
-);
-
 const axiosClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: 60000,
@@ -125,7 +97,7 @@ export const getCachedIdToken = async (forceRefresh = false): Promise<string | n
 };
 
 /**
- * Attach the shared auth request interceptor (cached Firebase token + x-environment)
+ * Attach the shared auth request interceptor (cached Firebase token)
  * and the 401-refresh response interceptor to an axios instance. The 401 retry re-issues
  * the request through the same `instance` so its base URL is preserved.
  */
@@ -141,8 +113,6 @@ const attachAuthInterceptors = (instance: AxiosInstance): void => {
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
-
-      config.headers['x-environment'] = API_ENVIRONMENT;
 
       return config;
     },
@@ -213,21 +183,5 @@ const attachAuthInterceptors = (instance: AxiosInstance): void => {
 
 attachAuthInterceptors(axiosClient);
 attachAuthInterceptors(careconnectClient);
-
-axiosClientWithoutAuth.interceptors.request.use(
-  async (config: InternalAxiosRequestConfig) => {
-    config.headers['x-environment'] = API_ENVIRONMENT;
-
-    return config;
-  },
-  (error: AxiosError) => {
-    return Promise.reject(error);
-  }
-);
-
-export const setEnvironment = (env: string): void => {
-  axiosClient.defaults.headers.common['x-environment'] = env;
-  careconnectClient.defaults.headers.common['x-environment'] = env;
-};
 
 export default axiosClient;
