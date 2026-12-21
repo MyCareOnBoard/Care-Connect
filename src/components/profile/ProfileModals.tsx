@@ -487,7 +487,7 @@ export function ProfileModals({
             {[
               { label: "Public profile", description: "Let other members find and view your profile", key: "publicProfile" as PrivacyKey },
               { label: "Show location", description: "Display your city and state to other members", key: "showLocation" as PrivacyKey },
-              { label: "Allow messages", description: "Let people start a new conversation with you", key: "allowMessages" as PrivacyKey },
+              { label: "Allow messages", description: "Let people send you messages, including in existing chats", key: "allowMessages" as PrivacyKey },
             ].map((item) => (
               <div key={item.key} className="flex items-center justify-between rounded-3xl border border-[#eaf0ff] bg-[#f8fbff] px-4 py-4">
                 <div>

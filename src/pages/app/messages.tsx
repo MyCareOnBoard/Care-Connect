@@ -13,6 +13,7 @@ import { getAuthErrorMessage, useAuthUser } from "@/utils/auth"
 import { toDate } from "@/utils/careconnect/types"
 import {
   deleteConversation,
+  getConversation,
   markRead,
   sendMessage,
   startConversation,
@@ -111,6 +112,19 @@ export default function MessagesPage() {
   // Per conversation: has the other person read it all? Drives "Seen" under your last message.
   const [seenByConversation, setSeenByConversation] = useState<Record<string, boolean | undefined>>({})
   const handledToRef = useRef(false)
+  // Conversations whose other participant has turned messages off.
+  const [blocked, setBlocked] = useState<Record<string, boolean>>({})
+
+  // The server still refuses the send if this check fails, so a failure leaves the composer on.
+  const checkCanSend = useCallback((id: string) => {
+    getConversation(id)
+      .then((conversation) => setBlocked((prev) => ({ ...prev, [id]: conversation.canSend === false })))
+      .catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    if (selectedId) checkCanSend(selectedId)
+  }, [selectedId, checkCanSend])
 
   const openConversation = (id: string) => {
     setSelectedId(id)
@@ -259,6 +273,7 @@ export default function MessagesPage() {
       await sendMessage(conversationId, { content: text })
       // Rendered by the messages onSnapshot.
     } catch (error) {
+      checkCanSend(conversationId)
       toast.error("Couldn't send your message", {
         description: getAuthErrorMessage(error),
         action: { label: "Retry", onClick: () => void handleSend(text, conversationId) },
@@ -273,6 +288,7 @@ export default function MessagesPage() {
       const type = file.type.startsWith("image/") ? "image" : "file"
       await sendMessage(conversationId, { attachments: [{ type, url, name: file.name }] })
     } catch (error) {
+      checkCanSend(conversationId)
       toast.error(`Couldn't send ${file.name}`, {
         description: getAuthErrorMessage(error),
         action: { label: "Retry", onClick: () => void handleAttach(file, conversationId) },
@@ -381,6 +397,7 @@ export default function MessagesPage() {
             onSend={(text) => void handleSend(text)}
             onAttach={(file) => void handleAttach(file)}
             seen={seenByConversation[selected.id]}
+            blockedReason={blocked[selected.id] ? "This person isn't accepting messages." : undefined}
             loading={loadedThreadId !== selected.id}
             className="h-full"
             header={

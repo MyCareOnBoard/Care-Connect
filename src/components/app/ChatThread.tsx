@@ -38,6 +38,8 @@ type ChatThreadProps = {
   seen?: boolean
   /** True while the first messages are on their way: shows bubble placeholders, not the empty line. */
   loading?: boolean
+  /** When set, the composer is replaced by this explanation and nothing can be sent. */
+  blockedReason?: string
 }
 
 /** Further than this from the bottom counts as reading back, so new messages do not yank the view. */
@@ -114,7 +116,7 @@ function AttachmentView({ attachment, onOpenPhoto }: { attachment: ChatAttachmen
   )
 }
 
-export function ChatThread({ messages, onSend, onAttach, header, className = "", emptyLabel = "No messages yet. Say hello 👋", seen, loading = false }: ChatThreadProps) {
+export function ChatThread({ messages, onSend, onAttach, header, className = "", emptyLabel = "No messages yet. Say hello 👋", seen, loading = false, blockedReason }: ChatThreadProps) {
   const [draft, setDraft] = useState("")
   const [photo, setPhoto] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -290,6 +292,11 @@ export function ChatThread({ messages, onSend, onAttach, header, className = "",
       )}
       </div>
 
+      {blockedReason ? (
+        <p role="status" className="border-t border-[#eef1f3] bg-white/80 p-4 text-center text-sm text-[#657080]">
+          {blockedReason}
+        </p>
+      ) : (
       <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-[#eef1f3] bg-white/80 p-3 shadow-[0_-4px_16px_rgba(16,20,26,0.04)] backdrop-blur-sm">
         {onAttach && (
           <input
@@ -339,6 +346,7 @@ export function ChatThread({ messages, onSend, onAttach, header, className = "",
           <Send className="size-4" />
         </button>
       </form>
+      )}
 
       {photo && <PhotoLightbox url={photo} onClose={() => setPhoto(null)} />}
     </div>
