@@ -17,10 +17,25 @@ import { getVideoTestAccess } from "@/utils/careconnect/services/telehealthServi
  *
  * Two people are needed for a real test: open this page in a second tab or on a phone, use
  * the same room name, and join from both.
+ *
+ * It also tries a live stream: one tab joins as the host (it publishes, like a client) and
+ * the rest join as viewers, who only watch — no camera, no microphone, nothing sent back.
  */
 
 type Phase = "idle" | "connecting" | "connected" | "reconnecting"
-type TestRole = "publisher" | "moderator"
+type TestRole = "publisher" | "moderator" | "viewer"
+
+/**
+ * What the operator picks. A client and a stream host are the same thing to the server (both
+ * publish), so the page keeps the choice itself and maps it to the role the token carries.
+ */
+type Side = "client" | "professional" | "host" | "viewer"
+const SIDE_ROLE: Record<Side, TestRole> = {
+  client: "publisher",
+  professional: "moderator",
+  host: "publisher",
+  viewer: "viewer",
+}
 
 const PHASE_LABEL: Record<Phase, string> = {
   idle: "Not connected",
@@ -29,7 +44,7 @@ const PHASE_LABEL: Record<Phase, string> = {
   reconnecting: "Reconnecting…",
 }
 
-type Joined = { host: string; roomName: string; identity: string }
+type Joined = { host: string; roomName: string; identity: string; side: Side }
 
 function hostOf(serverUrl: string): string {
   try {
@@ -43,7 +58,7 @@ export default function AdminVideoTestPage() {
   const { user } = useAuthUser()
   const [room, setRoom] = useState("video")
   const [name, setName] = useState("")
-  const [role, setRole] = useState<TestRole>("publisher")
+  const [side, setSide] = useState<Side>("client")
   const [phase, setPhase] = useState<Phase>("idle")
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -80,6 +95,7 @@ export default function AdminVideoTestPage() {
     setError(null)
     setNotice(null)
     setPhase("connecting")
+    const role = SIDE_ROLE[side]
     try {
       const access = await getVideoTestAccess({
         room: room.trim() || undefined,
@@ -126,9 +142,13 @@ export default function AdminVideoTestPage() {
         })
 
       await lk.connect(access.serverUrl, access.token)
-      setJoined({ host: hostOf(access.serverUrl), roomName: access.roomName, identity: access.identity })
+      setJoined({ host: hostOf(access.serverUrl), roomName: access.roomName, identity: access.identity, side })
       setPhase("connected")
       countOthers()
+
+      // A viewer only watches: asking for their camera and microphone would be a permission
+      // prompt for something the token would not let them send anyway.
+      if (role === "viewer") return
 
       await lk.localParticipant.setMicrophoneEnabled(true)
       setMicOn(true)
@@ -182,8 +202,8 @@ export default function AdminVideoTestPage() {
         <p className="mt-1 max-w-2xl text-sm text-[#4f4f4f]">
           Join a throwaway room on the video server, without a booking. Open this page in a second tab or on
           a phone, use the same room name, and join from both to check that you can see and hear each other.
-          The room is always named <code className="rounded bg-gray-100 px-1">test-…</code>, so it can never
-          be a real visit.
+          To try a live stream, join one tab as the host and the others as viewers. The room is always named{" "}
+          <code className="rounded bg-gray-100 px-1">test-…</code>, so it can never be a real visit.
         </p>
       </div>
 
@@ -220,13 +240,19 @@ export default function AdminVideoTestPage() {
           <label className="text-sm font-medium text-[#141922]">
             Join as
             <select
-              value={role}
-              onChange={(event) => setRole(event.target.value as TestRole)}
+              value={side}
+              onChange={(event) => setSide(event.target.value as Side)}
               disabled={busy}
               className="mt-1 h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
             >
-              <option value="publisher">Client</option>
-              <option value="moderator">Professional (can remove people)</option>
+              <optgroup label="1:1 call">
+                <option value="client">Client</option>
+                <option value="professional">Professional (can remove people)</option>
+              </optgroup>
+              <optgroup label="Live stream">
+                <option value="host">Host (sends video)</option>
+                <option value="viewer">Viewer (watch only)</option>
+              </optgroup>
             </select>
           </label>
           <div className="sm:col-span-3">
@@ -285,25 +311,35 @@ export default function AdminVideoTestPage() {
             <div ref={remoteRef} className="h-full w-full" />
             {others === 0 && (
               <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white/70">
-                Waiting for someone else to join {joined.roomName}…
+                {joined.side === "viewer"
+                  ? `Waiting for the host to start in ${joined.roomName}…`
+                  : joined.side === "host"
+                    ? `Live in ${joined.roomName}. Waiting for viewers to join…`
+                    : `Waiting for someone else to join ${joined.roomName}…`}
               </p>
             )}
-            <div
-              ref={localRef}
-              aria-label="Your camera"
-              className="absolute bottom-3 right-3 h-24 w-36 overflow-hidden rounded-xl border border-white/20 bg-black/60"
-            />
+            {joined.side !== "viewer" && (
+              <div
+                ref={localRef}
+                aria-label="Your camera"
+                className="absolute bottom-3 right-3 h-24 w-36 overflow-hidden rounded-xl border border-white/20 bg-black/60"
+              />
+            )}
           </div>
 
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={toggleMic} aria-pressed={!micOn}>
-              {micOn ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
-              {micOn ? "Mute" : "Unmute"}
-            </Button>
-            <Button type="button" variant="outline" onClick={toggleCam} aria-pressed={!camOn}>
-              {camOn ? <Video className="size-4" aria-hidden="true" /> : <VideoOff className="size-4" aria-hidden="true" />}
-              {camOn ? "Camera off" : "Camera on"}
-            </Button>
+            {joined.side !== "viewer" && (
+              <>
+                <Button type="button" variant="outline" onClick={toggleMic} aria-pressed={!micOn}>
+                  {micOn ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
+                  {micOn ? "Mute" : "Unmute"}
+                </Button>
+                <Button type="button" variant="outline" onClick={toggleCam} aria-pressed={!camOn}>
+                  {camOn ? <Video className="size-4" aria-hidden="true" /> : <VideoOff className="size-4" aria-hidden="true" />}
+                  {camOn ? "Camera off" : "Camera on"}
+                </Button>
+              </>
+            )}
             <Button type="button" variant="destructive" onClick={leave}>
               <PhoneOff className="size-4" aria-hidden="true" />
               Leave
