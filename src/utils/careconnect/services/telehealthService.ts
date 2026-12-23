@@ -254,7 +254,7 @@ export interface VideoTestAccess extends VideoRoomAccess {
 export async function getVideoTestAccess(input: {
   room?: string
   name?: string
-  role?: "publisher" | "moderator"
+  role?: "publisher" | "moderator" | "viewer"
 }): Promise<VideoTestAccess> {
   const { data } = await axiosClient.post("/careconnectBookings/video-test/token", input)
   return data.data

@@ -74,7 +74,7 @@ describe("Video test page", () => {
     await user.clear(screen.getByLabelText("Room"))
     await user.type(screen.getByLabelText("Room"), "pair")
     await user.type(screen.getByLabelText("Your name"), "Pat")
-    await user.selectOptions(screen.getByLabelText("Join as"), "moderator")
+    await user.selectOptions(screen.getByLabelText("Join as"), "professional")
     await user.click(screen.getByRole("button", { name: "Join test room" }))
 
     await waitFor(() =>
@@ -104,6 +104,34 @@ describe("Video test page", () => {
     expect(screen.getByText(/Waiting for someone else/)).toBeInTheDocument()
     expect(sdk.state.setMicrophoneEnabled).toHaveBeenCalledWith(true)
     expect(sdk.state.setCameraEnabled).toHaveBeenCalledWith(true)
+  })
+
+  it("joins a stream as the host with the client's rights, camera and microphone on", async () => {
+    const user = userEvent.setup()
+    render(<AdminVideoTestPage />)
+    await user.selectOptions(screen.getByLabelText("Join as"), "host")
+    await user.click(screen.getByRole("button", { name: "Join test room" }))
+
+    await waitFor(() => expect(getVideoTestAccess).toHaveBeenCalledWith(expect.objectContaining({ role: "publisher" })))
+    expect(await screen.findByText(/Waiting for viewers to join/)).toBeInTheDocument()
+    expect(sdk.state.setMicrophoneEnabled).toHaveBeenCalledWith(true)
+    expect(screen.getByRole("button", { name: "Mute" })).toBeInTheDocument()
+  })
+
+  it("joins a stream as a viewer: watch only, no camera or microphone asked for", async () => {
+    const user = userEvent.setup()
+    render(<AdminVideoTestPage />)
+    await user.selectOptions(screen.getByLabelText("Join as"), "viewer")
+    await user.click(screen.getByRole("button", { name: "Join test room" }))
+
+    await waitFor(() => expect(getVideoTestAccess).toHaveBeenCalledWith(expect.objectContaining({ role: "viewer" })))
+    expect(await screen.findByText("Connected")).toBeInTheDocument()
+    expect(screen.getByText(/Waiting for the host to start/)).toBeInTheDocument()
+    expect(sdk.state.setMicrophoneEnabled).not.toHaveBeenCalled()
+    expect(sdk.state.setCameraEnabled).not.toHaveBeenCalled()
+    expect(screen.queryByRole("button", { name: "Mute" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Camera off" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Leave" })).toBeInTheDocument()
   })
 
   it("leaves the room and returns to the form on Leave", async () => {
